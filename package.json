@@ -1,0 +1,17 @@
+{
+  "name": "masar-alafia",
+  "version": "1.0.0",
+  "description": "تطبيق مسار العافية — تطبيق أندرويد مستقل للإنقاص الآمن للوزن والتأهيل المنزلي والتغذية الجزائرية الاقتصادية مع المدرب الصوتي وربط Gemini API",
+  "private": true,
+  "scripts": {
+    "cap:sync": "cap sync android",
+    "cap:copy": "cap copy android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

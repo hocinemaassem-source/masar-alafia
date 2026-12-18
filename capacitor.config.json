@@ -1,0 +1,12 @@
+{
+  "appId": "com.masaralafia.app",
+  "appName": "مسار العافية",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  }
+}
