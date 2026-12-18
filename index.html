@@ -350,6 +350,14 @@
       0% { transform: translateX(0); }
       100% { transform: translateX(-32px); }
     }
+    @keyframes voicePulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.55); }
+      70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(15, 118, 110, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+    }
+    .voice-dot-live {
+      animation: voicePulseRing 1.6s ease-out infinite;
+    }
   </style>
   <meta name="theme-color" content="#0f766e" />
   <meta name="description" content="تطبيق عربي متكامل لإنقاص الوزن بأمان والتأهيل المنزلي التدريجي والتغذية الجزائرية الاقتصادية، مدمج بمساعد ذكي عبر Google Gemini." />
@@ -395,6 +403,30 @@
       </div>
     </div>
   </header>
+
+  <!-- Hands-Free Voice Coach Bar ("حسين") -->
+  <section id="voice-coach-bar" class="sticky top-[64px] z-20 bg-white/95 backdrop-blur-md border-b border-teal-200/80 shadow-xs" aria-label="المدرب الصوتي بدون لمس">
+    <div class="max-w-5xl mx-auto px-4 py-2.5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="btn-voice-coach-toggle" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-l from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow-xs transition">
+          <span id="btn-voice-coach-label">🎙️ تفعيل النداء الصوتي (قل: حسين)</span>
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="voice-status-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
+            <span id="voice-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="voice-status-text">متوقف</span>
+          </div>
+          <button type="button" id="btn-voice-stop-speech" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold transition">
+            <span>🔇 إيقاف الصوت</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Live Transcript / Spoken Reply / Error Box (No alert()) -->
+      <div id="voice-live-feedback" class="hidden rounded-xl px-3 py-2 text-xs leading-relaxed border"></div>
+    </div>
+  </section>
 
   <!-- Persistent Red-Flag / Medical Status Strip -->
   <div id="medical-status-strip" class="max-w-5xl mx-auto px-4 pt-3"></div>
@@ -3383,7 +3415,7 @@
 أجب بالعربية الواضحة والمباشرة وبإيجاز عملي مفيد مناسب لشاشة الهاتف.`;
       }
 
-      async function callGeminiAPI(userPrompt) {
+      async function callGeminiAPI(userPrompt, options = {}) {
         const apiKey = (state.gemini && state.gemini.apiKey || '').trim();
         let rawModel = (state.gemini && typeof state.gemini.model === 'string') ? state.gemini.model.trim() : '';
         if (!rawModel || rawModel === 'gemini-2.5-pro') {
@@ -3393,10 +3425,14 @@
         const primaryModel = (rawModel === 'gemini-3.8-flash' || rawModel === 'gemini-2.5-flash') ? rawModel : 'gemini-3.8-flash';
         if (!apiKey) return { ok: false, reason: 'no_key' };
 
+        const voiceInstruction = options && options.voiceMode
+          ? '\n\n[تعليمات الوضع الصوتي]: أجب بالعربية الواضحة والمباشرة في جملتين إلى أربع جمل قصيرة ومفيدة فقط لتُقرأ صوتياً بوضوح، بدون نجوم أو رموز تنسيق أو قوائم طويلة.'
+          : '';
+
         const payload = JSON.stringify({
-          systemInstruction: { parts: [{ text: buildGeminiSystemPrompt() }] },
+          systemInstruction: { parts: [{ text: buildGeminiSystemPrompt() + voiceInstruction }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+          generationConfig: { temperature: 0.4, maxOutputTokens: options && options.voiceMode ? 320 : 700 }
         });
 
         async function requestModel(model) {
@@ -3573,6 +3609,531 @@
           const k = btn.dataset.q;
           handleCoachQuestion(btn.textContent, k);
         });
+      });
+
+      /* ===================== HANDS-FREE VOICE COACH ("حسين") ===================== */
+      const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+      const voiceState = {
+        enabled: false,
+        mode: 'idle', // 'idle' | 'wake' | 'question' | 'thinking' | 'speaking'
+        lang: 'ar-DZ',
+        triedFallbackLang: false,
+        recognition: null,
+        isRecRunning: false,
+        restartTimer: null,
+        questionTimeoutId: null,
+        wakeLock: null,
+        speaking: false,
+        processing: false,
+        fatalError: false,
+        currentUtterance: null,
+        lastHandledText: '',
+        lastHandledAt: 0
+      };
+
+      function showVoiceFeedback(html, tone = 'info') {
+        const box = document.getElementById('voice-live-feedback');
+        if (!box) return;
+        if (!html) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        const toneMap = {
+          info: 'bg-teal-50/80 border-teal-200 text-teal-950',
+          heard: 'bg-indigo-50/80 border-indigo-200 text-indigo-950',
+          reply: 'bg-emerald-50/80 border-emerald-200 text-emerald-950',
+          warning: 'bg-amber-50 border-amber-300 text-amber-950',
+          error: 'bg-red-50 border-red-300 text-red-950'
+        };
+        box.className = `rounded-xl px-3 py-2 text-xs leading-relaxed border ${toneMap[tone] || toneMap.info}`;
+        box.innerHTML = html;
+      }
+
+      function updateVoiceUI() {
+        const toggleBtn = document.getElementById('btn-voice-coach-toggle');
+        const toggleLabel = document.getElementById('btn-voice-coach-label');
+        const badge = document.getElementById('voice-status-badge');
+        const dot = document.getElementById('voice-status-dot');
+        const statusText = document.getElementById('voice-status-text');
+        const stopSpeechBtn = document.getElementById('btn-voice-stop-speech');
+        if (!toggleBtn || !badge) return;
+
+        if (voiceState.enabled) {
+          toggleBtn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition';
+          if (toggleLabel) toggleLabel.textContent = '⏹️ إيقاف النداء الصوتي (حسين)';
+        } else {
+          toggleBtn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-l from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow-xs transition';
+          if (toggleLabel) toggleLabel.textContent = '🎙️ تفعيل النداء الصوتي (قل: حسين)';
+        }
+
+        const styles = {
+          idle: {
+            text: 'متوقف',
+            badge: 'bg-slate-100 text-slate-600 border-slate-200',
+            dot: 'bg-slate-400'
+          },
+          wake: {
+            text: 'أستمع لكلمة حسين...',
+            badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+            dot: 'bg-emerald-500 voice-dot-live'
+          },
+          question: {
+            text: 'أستمع لسؤالك...',
+            badge: 'bg-amber-50 text-amber-900 border-amber-300',
+            dot: 'bg-amber-500 voice-dot-live'
+          },
+          thinking: {
+            text: 'جاري التفكير...',
+            badge: 'bg-indigo-50 text-indigo-800 border-indigo-300',
+            dot: 'bg-indigo-500 voice-dot-live'
+          },
+          speaking: {
+            text: 'يتحدث الآن',
+            badge: 'bg-sky-50 text-sky-900 border-sky-300',
+            dot: 'bg-sky-500 voice-dot-live'
+          }
+        };
+
+        const st = styles[voiceState.mode] || styles.idle;
+        badge.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-extrabold border ${st.badge}`;
+        if (dot) dot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${st.dot}`;
+        if (statusText) statusText.textContent = st.text;
+        if (stopSpeechBtn) {
+          stopSpeechBtn.classList.toggle('hidden', !voiceState.speaking);
+        }
+      }
+
+      async function acquireVoiceWakeLock() {
+        try {
+          if ('wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+            voiceState.wakeLock = await navigator.wakeLock.request('screen');
+            voiceState.wakeLock.addEventListener('release', () => {
+              voiceState.wakeLock = null;
+            });
+          }
+        } catch (_) {
+          // Ignore Wake Lock unsupported or denied environments gracefully
+        }
+      }
+
+      async function releaseVoiceWakeLock() {
+        try {
+          if (voiceState.wakeLock) {
+            await voiceState.wakeLock.release();
+            voiceState.wakeLock = null;
+          }
+        } catch (_) {}
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && voiceState.enabled && !voiceState.wakeLock) {
+          acquireVoiceWakeLock();
+        }
+      });
+
+      function normalizeArabicForWake(str) {
+        return String(str || '')
+          .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+          .replace(/[أإآ]/g, 'ا')
+          .replace(/ى/g, 'ي')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function parseWakeWord(rawTranscript) {
+        const cleaned = normalizeArabicForWake(rawTranscript);
+        if (!cleaned) return { matched: false, question: '' };
+        const re = /(?:^|[\s،,.:!؟\-])(?:يا\s+)?(?:ال)?حسي+ن(?=$|[\s،,.:!؟\-])/;
+        const match = re.exec(cleaned);
+        if (!match) return { matched: false, question: '' };
+        const after = cleaned.slice(match.index + match[0].length).replace(/^[\s،,.:!؟\-]+/, '').trim();
+        return { matched: true, question: after };
+      }
+
+      function cleanTextForSpeech(text) {
+        return String(text || '')
+          .replace(/https?:\/\/\S+/g, '')
+          .replace(/[*#_~`<>|•▪✓✔✖✕🎙️⏹️🔇🔓]+/g, ' ')
+          .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
+          .replace(/\n+/g, '، ')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+      }
+
+      function pickArabicVoice() {
+        if (!('speechSynthesis' in window) || !window.speechSynthesis) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return null;
+        const exactDz = voices.find(v => (v.lang || '').toLowerCase() === 'ar-dz');
+        if (exactDz) return exactDz;
+        const exactSa = voices.find(v => (v.lang || '').toLowerCase() === 'ar-sa');
+        if (exactSa) return exactSa;
+        const anyAr = voices.find(v => (v.lang || '').toLowerCase().startsWith('ar'));
+        return anyAr || null;
+      }
+
+      if ('speechSynthesis' in window && window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = () => { pickArabicVoice(); };
+      }
+
+      function clearVoiceTimers() {
+        if (voiceState.restartTimer) {
+          clearTimeout(voiceState.restartTimer);
+          voiceState.restartTimer = null;
+        }
+        if (voiceState.questionTimeoutId) {
+          clearTimeout(voiceState.questionTimeoutId);
+          voiceState.questionTimeoutId = null;
+        }
+      }
+
+      function pauseRecognitionTemporarily() {
+        if (voiceState.restartTimer) {
+          clearTimeout(voiceState.restartTimer);
+          voiceState.restartTimer = null;
+        }
+        if (voiceState.recognition && voiceState.isRecRunning) {
+          try {
+            voiceState.recognition.abort();
+          } catch (_) {
+            try { voiceState.recognition.stop(); } catch (__) {}
+          }
+          voiceState.isRecRunning = false;
+        }
+      }
+
+      function scheduleRecognitionRestart(delayMs = 250) {
+        if (voiceState.restartTimer) clearTimeout(voiceState.restartTimer);
+        if (!voiceState.enabled || voiceState.speaking || voiceState.processing || voiceState.fatalError) return;
+        voiceState.restartTimer = setTimeout(() => {
+          voiceState.restartTimer = null;
+          if (!voiceState.enabled || voiceState.speaking || voiceState.processing || voiceState.fatalError) return;
+          startRecognitionInstance();
+        }, delayMs);
+      }
+
+      function armQuestionTimeout() {
+        if (voiceState.questionTimeoutId) clearTimeout(voiceState.questionTimeoutId);
+        voiceState.questionTimeoutId = setTimeout(() => {
+          voiceState.questionTimeoutId = null;
+          if (voiceState.enabled && voiceState.mode === 'question' && !voiceState.speaking && !voiceState.processing) {
+            voiceState.mode = 'wake';
+            updateVoiceUI();
+            showVoiceFeedback('لم أسمع سؤالاً بعد — قل <strong>«حسين»</strong> متى شئت.', 'info');
+          }
+        }, 16000);
+      }
+
+      function speakVoiceReply(rawText, nextModeAfterSpeech = 'wake') {
+        const cleanSpoken = cleanTextForSpeech(rawText);
+        if (!cleanSpoken) {
+          if (voiceState.enabled) {
+            voiceState.mode = nextModeAfterSpeech;
+            updateVoiceUI();
+            scheduleRecognitionRestart(250);
+          }
+          return;
+        }
+
+        // Stop mic BEFORE speaking so it never hears itself
+        pauseRecognitionTemporarily();
+        voiceState.speaking = true;
+        voiceState.mode = 'speaking';
+        updateVoiceUI();
+
+        const finishSpeaking = () => {
+          voiceState.speaking = false;
+          voiceState.currentUtterance = null;
+          if (voiceState.enabled && !voiceState.fatalError) {
+            voiceState.mode = nextModeAfterSpeech;
+            updateVoiceUI();
+            if (nextModeAfterSpeech === 'question') armQuestionTimeout();
+            scheduleRecognitionRestart(280);
+          } else {
+            voiceState.mode = 'idle';
+            updateVoiceUI();
+          }
+        };
+
+        if (!('speechSynthesis' in window) || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+          showVoiceFeedback(`<strong>الرد:</strong> ${escapeHtml(cleanSpoken)} <span class="text-amber-700">(النطق الصوتي غير مدعوم في هذا المتصفح)</span>`, 'reply');
+          setTimeout(finishSpeaking, 1800);
+          return;
+        }
+
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(cleanSpoken);
+          const arVoice = pickArabicVoice();
+          if (arVoice) {
+            utter.voice = arVoice;
+            utter.lang = arVoice.lang;
+          } else {
+            utter.lang = voiceState.lang || 'ar-SA';
+          }
+          utter.rate = 1.0;
+          utter.pitch = 1.0;
+          let handled = false;
+          const doneOnce = () => {
+            if (handled) return;
+            handled = true;
+            finishSpeaking();
+          };
+          utter.onend = doneOnce;
+          utter.onerror = doneOnce;
+          voiceState.currentUtterance = utter;
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          finishSpeaking();
+        }
+      }
+
+      function getVoiceLocalAnswer(question) {
+        const q = normalizeArabicForWake(question).toLowerCase();
+        const todayMeal = getMealForDay(state.nutrition.currentDay);
+        if (q.includes('عشاء') || q.includes('نتعش') || q.includes('العشا')) {
+          return `اقتراح العشاء الآمن اليوم هو: ${todayMeal.d.name}. تناوله قبل النوم بثلاث ساعات على الأقل لحماية المعدة من الارتجاع.`;
+        }
+        if (q.includes('فطور') || q.includes('صباح') || q.includes('نفطر')) {
+          return `اقتراح الإفطار اليوم هو: ${todayMeal.b.name}. تناوله بهدوء واشرب التيزانة الدافئة بعده لتفادي الدوخة الصباحية.`;
+        }
+        if (q.includes('غداء') || q.includes('غدا') || q.includes('ناكل') || q.includes('اكل')) {
+          const lunch = state.nutrition.budgetMode === 'legumes' ? todayMeal.l_legumes : todayMeal.l_basic;
+          return `وجبة الغداء المقترحة اليوم هي: ${lunch.name}. وللعشاء: ${todayMeal.d.name} قبل النوم بثلاث ساعات.`;
+        }
+        return getLocalSmartFallback(question);
+      }
+
+      async function processVoiceQuestion(questionText) {
+        const q = questionText.trim();
+        if (!q) return;
+        if (voiceState.questionTimeoutId) {
+          clearTimeout(voiceState.questionTimeoutId);
+          voiceState.questionTimeoutId = null;
+        }
+        pauseRecognitionTemporarily();
+        voiceState.processing = true;
+        voiceState.mode = 'thinking';
+        updateVoiceUI();
+        showVoiceFeedback(`<strong>سمعت سؤالك:</strong> «${escapeHtml(q)}» — جاري تحضير الإجابة...`, 'heard');
+        appendCoachUser(`🎙️ ${q}`);
+
+        let finalReply = '';
+        const hasKey = !!(state.gemini && state.gemini.apiKey && state.gemini.apiKey.trim().length > 10);
+        if (hasKey) {
+          const res = await callGeminiAPI(q, { voiceMode: true });
+          if (res.ok) {
+            finalReply = res.text;
+            appendCoachBot(formatAiText(finalReply), '🎙️ المدرب الصوتي (Google Gemini)');
+          } else {
+            finalReply = getVoiceLocalAnswer(q);
+            appendCoachBot(formatAiText(finalReply), `🎙️ الوضع المحلي (تعذر Gemini: ${escapeHtml(res.error || 'خطأ اتصال')})`);
+          }
+        } else {
+          finalReply = getVoiceLocalAnswer(q);
+          appendCoachBot(formatAiText(finalReply), '🎙️ المدرب الصوتي (الوضع المحلي الآمن)');
+        }
+
+        voiceState.processing = false;
+        if (!voiceState.enabled) {
+          voiceState.mode = 'idle';
+          updateVoiceUI();
+          return;
+        }
+        showVoiceFeedback(`<strong>إجابة المدرب:</strong> ${escapeHtml(cleanTextForSpeech(finalReply))}`, 'reply');
+        speakVoiceReply(finalReply, 'wake');
+      }
+
+      function handleRecognizedTranscript(transcript, isFinal) {
+        if (!voiceState.enabled || voiceState.speaking || voiceState.processing) return;
+        const clean = transcript.trim();
+        if (!clean) return;
+
+        if (!isFinal) {
+          if (voiceState.mode === 'question') {
+            showVoiceFeedback(`<strong>أستمع لسؤالك:</strong> ${escapeHtml(clean)}...`, 'heard');
+          }
+          return;
+        }
+
+        // Deduplicate rapid identical finals from mobile SpeechRecognition
+        const now = Date.now();
+        if (clean === voiceState.lastHandledText && (now - voiceState.lastHandledAt) < 1800) return;
+        voiceState.lastHandledText = clean;
+        voiceState.lastHandledAt = now;
+
+        if (voiceState.mode === 'question') {
+          const parsed = parseWakeWord(clean);
+          const actualQuestion = parsed.matched ? (parsed.question || '') : clean;
+          if (actualQuestion.length >= 2) {
+            processVoiceQuestion(actualQuestion);
+          } else {
+            armQuestionTimeout();
+          }
+          return;
+        }
+
+        // Mode === 'wake': check for "حسين" or "يا حسين"
+        const parsed = parseWakeWord(clean);
+        if (!parsed.matched) return;
+
+        if (parsed.question && parsed.question.length >= 2) {
+          // Case A: Wake word + question in the same sentence
+          processVoiceQuestion(parsed.question);
+        } else {
+          // Case B: Wake word alone -> soft beep + "نعم، تفضل بسؤالك" + listen for next sentence
+          playBeep(660, 0.14);
+          showVoiceFeedback('<strong>تم سماع النداء «حسين»:</strong> نعم، تفضل بسؤالك...', 'info');
+          speakVoiceReply('نعم، تفضل بسؤالك', 'question');
+        }
+      }
+
+      function startRecognitionInstance() {
+        if (!SpeechRecognitionCtor || !voiceState.enabled || voiceState.speaking || voiceState.processing || voiceState.fatalError) return;
+        if (voiceState.isRecRunning) return;
+
+        try {
+          const rec = new SpeechRecognitionCtor();
+          rec.lang = voiceState.lang;
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.maxAlternatives = 1;
+
+          rec.onstart = () => {
+            voiceState.isRecRunning = true;
+            if (voiceState.enabled && !voiceState.speaking && !voiceState.processing) {
+              if (voiceState.mode === 'idle') voiceState.mode = 'wake';
+              updateVoiceUI();
+            }
+          };
+
+          rec.onresult = (event) => {
+            if (!event.results) return;
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const result = event.results[i];
+              if (!result || !result[0]) continue;
+              const transcript = result[0].transcript || '';
+              handleRecognizedTranscript(transcript, !!result.isFinal);
+            }
+          };
+
+          rec.onerror = (event) => {
+            const err = (event && event.error) || 'unknown';
+            voiceState.isRecRunning = false;
+
+            if (err === 'no-speech' || err === 'aborted') {
+              return;
+            }
+            if (err === 'language-not-supported' && voiceState.lang === 'ar-DZ' && !voiceState.triedFallbackLang) {
+              voiceState.lang = 'ar-SA';
+              voiceState.triedFallbackLang = true;
+              showVoiceFeedback('تم التحويل تلقائياً إلى اللغة العربية القياسية (ar-SA) لدعم جهازك.', 'info');
+              return;
+            }
+            if (err === 'not-allowed' || err === 'service-not-allowed') {
+              voiceState.fatalError = true;
+              stopVoiceCoach(false);
+              showVoiceFeedback('<strong>تعذر الوصول إلى الميكروفون:</strong> يرجى السماح بإذن الميكروفون للموقع من أيقونة القفل في شريط العنوان ثم إعادة الضغط على زر التفعيل.', 'error');
+              return;
+            }
+            if (err === 'audio-capture') {
+              voiceState.fatalError = true;
+              stopVoiceCoach(false);
+              showVoiceFeedback('<strong>لم يتم العثور على ميكروفون متاح:</strong> تأكد من عدم استخدام الميكروفون في تطبيق آخر وحاول مجدداً.', 'error');
+              return;
+            }
+            if (err === 'network') {
+              showVoiceFeedback('تعذر الاتصال بخدمة التعرف الصوتي — تأكد من اتصال الإنترنت، وسيُعاد الاستماع تلقائياً.', 'warning');
+              return;
+            }
+          };
+
+          rec.onend = () => {
+            voiceState.isRecRunning = false;
+            if (voiceState.enabled && !voiceState.speaking && !voiceState.processing && !voiceState.fatalError) {
+              scheduleRecognitionRestart(250);
+            }
+          };
+
+          voiceState.recognition = rec;
+          rec.start();
+        } catch (err) {
+          voiceState.isRecRunning = false;
+          if (voiceState.lang === 'ar-DZ' && !voiceState.triedFallbackLang) {
+            voiceState.lang = 'ar-SA';
+            voiceState.triedFallbackLang = true;
+            scheduleRecognitionRestart(300);
+          } else {
+            scheduleRecognitionRestart(600);
+          }
+        }
+      }
+
+      async function startVoiceCoach() {
+        if (!SpeechRecognitionCtor) {
+          showVoiceFeedback('<strong>المتصفح لا يدعم النداء الصوتي (SpeechRecognition):</strong> يرجى فتح التطبيق عبر متصفح <strong>Google Chrome</strong> على Android أو الحاسوب للاستفادة من المدرب الصوتي بدون لمس.', 'error');
+          showToast('التعرف الصوتي غير مدعوم في هذا المتصفح — يُنصح باستخدام Chrome.', 'warning');
+          return;
+        }
+
+        // Warm up Web Audio & speechSynthesis within user gesture for mobile Chrome
+        playBeep(580, 0.08);
+        if ('speechSynthesis' in window && window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); pickArabicVoice(); } catch (_) {}
+        }
+
+        voiceState.enabled = true;
+        voiceState.fatalError = false;
+        voiceState.speaking = false;
+        voiceState.processing = false;
+        voiceState.mode = 'wake';
+        updateVoiceUI();
+        showVoiceFeedback('المدرب الصوتي جاهز الآن — قل <strong>«حسين»</strong> أو <strong>«حسين واش ناكل للعشاء اليوم؟»</strong> بدون لمس الهاتف.', 'info');
+        await acquireVoiceWakeLock();
+        startRecognitionInstance();
+      }
+
+      function stopVoiceCoach(clearMsg = true) {
+        voiceState.enabled = false;
+        voiceState.speaking = false;
+        voiceState.processing = false;
+        voiceState.mode = 'idle';
+        clearVoiceTimers();
+        pauseRecognitionTemporarily();
+        if ('speechSynthesis' in window && window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        voiceState.currentUtterance = null;
+        releaseVoiceWakeLock();
+        updateVoiceUI();
+        if (clearMsg) showVoiceFeedback('');
+      }
+
+      document.getElementById('btn-voice-coach-toggle').addEventListener('click', () => {
+        if (voiceState.enabled) {
+          stopVoiceCoach(true);
+          showToast('تم إيقاف النداء الصوتي.', 'info');
+        } else {
+          startVoiceCoach();
+        }
+      });
+
+      document.getElementById('btn-voice-stop-speech').addEventListener('click', () => {
+        if ('speechSynthesis' in window && window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        voiceState.speaking = false;
+        voiceState.currentUtterance = null;
+        if (voiceState.enabled && !voiceState.fatalError) {
+          voiceState.mode = 'wake';
+          updateVoiceUI();
+          showVoiceFeedback('تم إيقاف الصوت — أستمع الآن لكلمة <strong>«حسين»</strong> من جديد.', 'info');
+          scheduleRecognitionRestart(250);
+        } else {
+          voiceState.mode = 'idle';
+          updateVoiceUI();
+        }
       });
 
       /* ===================== REMINDERS & SETTINGS MODALS ===================== */
