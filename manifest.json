@@ -1,0 +1,47 @@
+{
+  "id": "./",
+  "name": "مسار العافية — مدربك الطبي والغذائي الآمن",
+  "short_name": "مسار العافية",
+  "description": "تطبيق عربي متكامل لإنقاص الوزن بأمان والتأهيل المنزلي التدريجي والتغذية الجزائرية الاقتصادية، مدمج بمساعد ذكي عبر Google Gemini.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "dir": "rtl",
+  "lang": "ar",
+  "categories": [
+    "health",
+    "fitness",
+    "lifestyle"
+  ],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

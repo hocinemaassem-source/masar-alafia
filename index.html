@@ -1,0 +1,2807 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مسار العافية — تطبيق إنقاص الوزن والتأهيل المنزلي الآمن</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap');
+    :root {
+      --bg-main: #f8fafc;
+      --card-bg: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-main);
+      color: #0f172a;
+      overflow-x: hidden;
+      padding-bottom: 84px;
+    }
+    @media (min-width: 768px) {
+      body { padding-bottom: 24px; }
+    }
+    .tab-view { display: none; animation: fadeIn 0.2s ease-out; }
+    .tab-view.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+    }
+    .svg-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    input[type="range"] { accent-color: #0f766e; }
+  </style>
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="تطبيق عربي متكامل لإنقاص الوزن بأمان والتأهيل المنزلي التدريجي والتغذية الجزائرية الاقتصادية، مدمج بمساعد ذكي عبر Google Gemini." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مسار العافية" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 glass-nav border-b border-slate-200 shadow-xs">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">مسار العافية</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-semibold">مدربك الطبي والغذائي الآمن • خطة مخصصة</p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" aria-label="التنقل الرئيسي">
+        <button type="button" data-tab="dashboard" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">لوحة التحكم</button>
+        <button type="button" data-tab="nutrition" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">التغذية</button>
+        <button type="button" data-tab="training" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">التدريب والمراحل</button>
+        <button type="button" data-tab="tracking" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">المتابعة</button>
+        <button type="button" data-tab="coach" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">المساعد الذكي</button>
+      </nav>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btn-reminder-modal" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="التنبيهات والإعدادات">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+        </button>
+        <button type="button" id="btn-settings-modal" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="الإعدادات وإعادة الضبط">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Persistent Red-Flag / Medical Status Strip -->
+  <div id="medical-status-strip" class="max-w-5xl mx-auto px-4 pt-3"></div>
+
+  <!-- Reminder Banner (Dynamic) -->
+  <div id="reminder-banner" class="max-w-5xl mx-auto px-4 pt-2 hidden"></div>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl mx-auto px-4 py-4 space-y-5">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="tab-view active space-y-4">
+      <!-- Hero Weight Progress Card -->
+      <div class="bg-gradient-to-l from-teal-800 to-teal-700 text-white rounded-2xl p-5 shadow-md">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold mb-2">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              <span id="dash-phase-badge">المرحلة 0: التقييم والسلامة الطبية</span>
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold">ملخص تقدمك نحو الوزن الصحي</h2>
+            <p class="text-xs sm:text-sm text-teal-100 mt-1" id="dash-timeline-note">المعدل الآمن: 0.35 – 0.5 كغ أسبوعياً (حفاظاً على العضلات والضغط والدم)</p>
+          </div>
+          <div class="bg-white/15 rounded-xl px-3.5 py-2 text-center min-w-[96px]">
+            <div class="text-[11px] text-teal-100 font-semibold">أيام منذ البداية</div>
+            <div class="text-2xl font-extrabold" id="dash-days-count">1</div>
+          </div>
+        </div>
+
+        <!-- 4 Weight Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-teal-100">الوزن الحالي</div>
+            <div class="text-xl font-extrabold mt-0.5"><span id="dash-current-weight">90.0</span> <span class="text-xs font-normal">كغ</span></div>
+            <div class="text-[11px] text-teal-200 mt-0.5">BMI: <span id="dash-bmi">29.4</span></div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-teal-100">الهدف الأول / النهائي</div>
+            <div class="text-xl font-extrabold mt-0.5">80 <span class="text-xs font-normal">/ 76 كغ</span></div>
+            <div class="text-[11px] text-teal-200 mt-0.5">النطاق: 75–77 كغ</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-teal-100">المتبقي للهدف الأول</div>
+            <div class="text-xl font-extrabold mt-0.5"><span id="dash-rem-first">10.0</span> <span class="text-xs font-normal">كغ</span></div>
+            <div class="text-[11px] text-teal-200 mt-0.5">للنهائي: <span id="dash-rem-final">14.0</span> كغ</div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3">
+            <div class="text-[11px] text-teal-100">نسبة التقدم الكلي</div>
+            <div class="text-xl font-extrabold mt-0.5"><span id="dash-progress-pct">0</span>%</div>
+            <div class="text-[11px] text-teal-200 mt-0.5" id="dash-eta-text">المدة المتوقعة: 28–40 أسبوعاً</div>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="mt-4">
+          <div class="flex justify-between text-xs font-semibold text-teal-100 mb-1">
+            <span>البداية: 90 كغ</span>
+            <span>الهدف 1: 80 كغ</span>
+            <span>النهائي: 76 كغ</span>
+          </div>
+          <div class="w-full h-3 bg-teal-950/40 rounded-full overflow-hidden">
+            <div id="dash-progress-bar" class="h-full bg-emerald-300 rounded-full transition-all duration-500" style="width: 2%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Operational KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-bold">
+            <span>السعرات اليومية</span>
+            <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div class="mt-2 text-lg font-extrabold text-slate-900"><span id="dash-cal-consumed">0</span> <span class="text-xs font-semibold text-slate-400">/ 1900</span></div>
+          <div class="text-[11px] text-slate-500 mt-1">عجز آمن بدون تجويع</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-bold">
+            <span>النشاط والمشي اليوم</span>
+            <i data-lucide="footprints" class="w-4 h-4 text-teal-600"></i>
+          </div>
+          <div class="mt-2 text-lg font-extrabold text-slate-900"><span id="dash-walk-mins">0</span> <span class="text-xs font-semibold text-slate-400">دقيقة</span></div>
+          <div class="text-[11px] text-slate-500 mt-1">الحد الآمن الحالي: 10–15 د</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-bold">
+            <span>إنجاز البرنامج</span>
+            <i data-lucide="award" class="w-4 h-4 text-indigo-600"></i>
+          </div>
+          <div class="mt-2 text-lg font-extrabold text-slate-900"><span id="dash-sessions-done">0</span> <span class="text-xs font-semibold text-slate-400">/ <span id="dash-sessions-total">24</span> حصة</span></div>
+          <div class="text-[11px] text-slate-500 mt-1">أيام الراحة المحفوظة: <span id="dash-rest-days">0</span></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-bold">
+            <span>شرب الماء اليوم</span>
+            <i data-lucide="droplets" class="w-4 h-4 text-sky-500"></i>
+          </div>
+          <div class="mt-2 flex items-center justify-between">
+            <span class="text-lg font-extrabold text-slate-900"><span id="dash-water-cups">0</span> <span class="text-xs font-semibold text-slate-400">/ 10 أكواب</span></span>
+            <button type="button" id="btn-add-water" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold transition">+ كوب</button>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">موزّع بعيداً عن الوجبات (للارتجاع)</div>
+        </div>
+      </div>
+
+      <!-- Next Session & Compassionate Rest Day Card -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">المحطة القادمة</span>
+              <span id="dash-next-lock-tag" class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">بانتظار التقييم الطبي</span>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900 mt-3" id="dash-next-title">المرحلة 0: استكمال فحوصات السلامة الطبية</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed" id="dash-next-desc">قبل فتح أي تمرين مقاومة، يجب التأكد من موافقة الطبيب المختص بسبب تضيق القناة الشوكية العنقية (8.5 مم) والأعراض العصبية والقلبية.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-4">
+            <button type="button" id="btn-go-next-session" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-1.5">
+              <i data-lucide="play-circle" class="w-4 h-4"></i>
+              <span>فتح المرحلة الحالية</span>
+            </button>
+            <button type="button" id="btn-rest-day" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 px-3.5 rounded-xl transition flex items-center justify-center gap-1.5">
+              <i data-lucide="coffee" class="w-4 h-4"></i>
+              <span>يوم راحة / مرض</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Comprehensive Clinical & Nutritional Reality Summary Card -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="clipboard-list" class="w-4 h-4 text-teal-700"></i>
+              التحليل العلمي لحالتك (ملخص تنفيذي)
+            </h3>
+            <button type="button" id="btn-open-full-analysis" class="text-xs font-bold text-teal-700 hover:underline">عرض التقرير الكامل</button>
+          </div>
+          <ul class="mt-3 space-y-2 text-xs text-slate-700 leading-relaxed">
+            <li class="flex items-start gap-2">
+              <span class="w-2 h-2 rounded-full bg-red-600 mt-1.5 shrink-0"></span>
+              <span><strong>الأولوية العصبية والقلبية:</strong> تضيق عنقي 8.5 مم مع ملامسة الحبل الشوكي + ألم يمتد للرجلين وألم ظهري جديد + خفقان ودوخة = <strong>يُمنع بدء تمارين المقاومة قبل تقييم طبي مباشر</strong>.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>
+              <span><strong>الواقع الغذائي والميزانية:</strong> الاعتماد على البطاطا، الخضر، والكسرة مع بقوليات متقطعة يُحقق عجز سعرات آمن لكنه يترك <strong>نقصاً صريحاً في البروتين، فيتامين B12، الحديد، الكالسيوم، وفيتامين D</strong> يجب مناقشته مع الطبيب.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-2 h-2 rounded-full bg-teal-600 mt-1.5 shrink-0"></span>
+              <span><strong>الهدف الواقعي:</strong> إنقاص الوزن يخفف الحمل الميكانيكي على المفاصل والعمود الفقري، لكنه <strong>لا يُعالج</strong> الانزلاق الغضروفي أو ضغط الحبل الشوكي بحد ذاته.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: NUTRITION ==================== -->
+    <section id="view-nutrition" class="tab-view space-y-4">
+      <!-- Honest Nutritional Gap Alert -->
+      <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4">
+        <div class="flex items-start gap-3">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-700 shrink-0 mt-0.5"></i>
+          <div class="space-y-1.5">
+            <h2 class="text-sm font-extrabold text-amber-950">شفافية علمية: تقييم النواقص الغذائية ضمن ميزانيتك</h2>
+            <p class="text-xs text-amber-900 leading-relaxed">
+              لأن ميزانيتك لا تسمح بشراء اللحوم أو الدجاج أو الأسماك أو الألبان الخالية من اللاكتوز بانتظام، فهذا البرنامج <strong>ليس مكتملاً غذائياً بنسبة 100%</strong>، بل يمثل أقصى توازن آمن ممكن بما يتوفر لديك فعلياً:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] text-amber-950">
+              <div class="bg-white/70 rounded-lg p-2 border border-amber-200"><strong>البروتين:</strong> يوفر النظام ~42–62غ يومياً (حسب توفر البقوليات)، وهو أقل من المثالي للحفاظ التام على العضلات (~95–110غ).</div>
+              <div class="bg-white/70 rounded-lg p-2 border border-amber-200"><strong>الحديد وفيتامين B12:</strong> يوجد نقص حقيقي في B12 وضعف امتصاص الحديد النباتي — خطير مع تاريخك في فقر الدم والدوخة (يلزم فحص CBC و Ferritin).</div>
+              <div class="bg-white/70 rounded-lg p-2 border border-amber-200"><strong>الكالسيوم وفيتامين D:</strong> منخفضان بسبب عدم تحمل اللاكتوز؛ التعرض الآمن للشمس (15 د صباحاً) والخضر الورقية يساعدان جزئياً.</div>
+              <div class="bg-white/70 rounded-lg p-2 border border-amber-200"><strong>أوميغا-3:</strong> منخفض جداً لغياب السمك؛ استعمل زيت الزيتون بكميات مقننة عند توفره وتجنب القلي.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Day & Budget Selector Bar -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">البرنامج الغذائي اليومي الاقتصادي</h2>
+            <p class="text-xs text-slate-500">خطة متجددة من 14 يوماً تتكرر بمرونة حتى الوصول إلى 75–77 كغ • تراعي القولون والارتجاع واللاكتوز</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-prev-meal-day" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            <span id="meal-day-label" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 font-extrabold text-xs">اليوم 1 (الدورة 1)</span>
+            <button type="button" id="btn-next-meal-day" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+
+        <!-- Budget Mode Toggle -->
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+          <span class="text-xs font-bold text-slate-700">حالة الميزانية اليوم:</span>
+          <button type="button" id="btn-budget-basic" class="budget-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">
+            بطاطا وخضر وكسرة فقط (أدنى تكلفة)
+          </button>
+          <button type="button" id="btn-budget-legumes" class="budget-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition">
+            مع بقوليات اقتصادية (عدس/حمص/لوبيا)
+          </button>
+        </div>
+
+        <!-- GERD / IBS Flare Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl p-2.5">
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="toggle-gi-gentle" class="w-4 h-4 rounded accent-teal-700" />
+            <span>تفعيل وضع "المعدة والقولون الحساس" (حذف الطماطم والفلفل تماماً وتقليل البقوليات عند التهيج)</span>
+          </label>
+          <span class="text-xs font-extrabold text-teal-700" id="meal-day-summary-cal">~1850 سعرة • 2.4 لتر ماء</span>
+        </div>
+      </div>
+
+      <!-- Meals Grid -->
+      <div id="meals-container" class="space-y-3"></div>
+
+      <!-- Allowed / Avoid & Swaps -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
+          <h3 class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5 mb-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+            الأطعمة المسموحة والأكثر أماناً
+          </h3>
+          <ul class="text-xs text-emerald-950 space-y-1.5 list-disc pr-4">
+            <li>البطاطا المسلوقة أو المشوية بالفرن أو المهروسة بالماء وقطرة زيت.</li>
+            <li>الكسرة الجزائرية بكمية مضبوطة (60–80 غ في الوجبة) وتُمضغ جيداً.</li>
+            <li>الخضر اللطيفة: الكوسة (القرعة)، الجزر، اللفت، الخيار المقشر، الخس، السلق المطبوخ.</li>
+            <li>العدس الأحمر المقشر (أخف بقولي على القولون) أو حمص/لوبيا منقوعة 24 ساعة مع كمون.</li>
+            <li>الماء بدرجة حرارة الغرفة، تيزانة البابونج أو اليانسون أو النعناع الخفيف (تجنب النعناع عند اشتداد الارتجاع).</li>
+          </ul>
+        </div>
+
+        <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-4">
+          <h3 class="text-xs font-extrabold text-rose-900 flex items-center gap-1.5 mb-2">
+            <i data-lucide="x-circle" class="w-4 h-4 text-rose-600"></i>
+            أطعمة يجب تجنبها أو تقليلها
+          </h3>
+          <ul class="text-xs text-rose-950 space-y-1.5 list-disc pr-4">
+            <li><strong>للارتجاع (GERD):</strong> القلي، الطماطم المركزة/الصلصة الحامضة، الفلفل الحار، القهوة على الريق، والأكل قبل النوم بأقل من 3 ساعات.</li>
+            <li><strong>لللاكتوز:</strong> الحليب العادي، الياغورت، والأجبان الطرية (تسبب غازات وإسهالاً وتضاعف القولون).</li>
+            <li><strong>للقولون (IBS):</strong> البصل والثوم النيئان، البقوليات غير المنقوعة، المشروبات الغازية، والخبز الأبيض بكميات كبيرة.</li>
+            <li><strong>للخفقان والضغط:</strong> الإفراط في الكافيين، والتجويع الطويل الذي يخفض الضغط ويزيد الدوخة.</li>
+          </ul>
+        </div>
+
+        <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-4">
+          <h3 class="text-xs font-extrabold text-sky-900 flex items-center gap-1.5 mb-2">
+            <i data-lucide="repeat" class="w-4 h-4 text-sky-600"></i>
+            بدائل اقتصادية ذكية
+          </h3>
+          <ul class="text-xs text-sky-950 space-y-1.5 list-disc pr-4">
+            <li><strong>بدل الطماطم (عند الارتجاع):</strong> كوسة مبشورة + جزر مسلوق مطحون لإعطاء قوام للمرق بدون حموضة.</li>
+            <li><strong>بدل العدس عند عدم توفره:</strong> حبة بطاطا إضافية مسلوقة (150غ) + خضر موسمية مطهوة بالبخار.</li>
+            <li><strong>بدل الفلفل عند تهيّج القولون:</strong> فلفل حلو مشوي ومقشّر ومنزوع البذور، أو استبداله بالكوسة/الجزر.</li>
+            <li><strong>عند توفر ميزانية بسيطة مستقبلاً:</strong> بيضة مسلوقة أو علبة سردين محلي صغير (أرخص مصدر لـ B12 والبروتين والحديد).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TRAINING & PHASES ==================== -->
+    <section id="view-training" class="tab-view space-y-4">
+      <!-- Phase 0 Medical Gate Card -->
+      <div id="phase0-gate-container"></div>
+
+      <!-- Phases Roadmap (Gamified Locks) -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">خريطة المراحل والأقفال (0 إلى 7)</h2>
+            <p class="text-xs text-slate-500">لا تُفتح أي مرحلة أو حصة إلا بعد إكمال السابقة — بدون عقوبة على أيام الراحة أو المرض</p>
+          </div>
+          <span class="text-xs font-bold bg-teal-50 text-teal-800 px-3 py-1 rounded-full" id="phases-unlocked-badge">المفتوح: المرحلة 0</span>
+        </div>
+        <div id="phases-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- Selected Phase Sessions -->
+      <div id="phase-sessions-panel" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3"></div>
+
+      <!-- Active Workout Player (Hidden until session started) -->
+      <div id="workout-player-panel" class="hidden bg-white rounded-2xl border-2 border-teal-600 shadow-lg overflow-hidden"></div>
+    </section>
+
+    <!-- ==================== TAB 4: DAILY TRACKING ==================== -->
+    <section id="view-tracking" class="tab-view space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Log Form -->
+        <form id="daily-log-form" class="lg:col-span-5 bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-slate-900">تسجيل المتابعة اليومية</h2>
+            <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg" id="log-today-date">اليوم</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-weight">الوزن (كغ)</label>
+              <input id="inp-weight" type="number" step="0.1" min="45" max="200" value="90.0" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:outline-none focus:border-teal-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-waist">محيط الخصر (سم)</label>
+              <input id="inp-waist" type="number" step="0.5" min="50" max="180" value="104" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold focus:outline-none focus:border-teal-600" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <label for="inp-pain" class="text-slate-700">مستوى الألم (0 بدون ألم — 10 شديد جداً)</label>
+              <span id="inp-pain-val" class="text-teal-700 font-extrabold">3 / 10</span>
+            </div>
+            <input id="inp-pain" type="range" min="0" max="10" value="3" class="w-full" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-energy">مستوى الطاقة (1–5)</label>
+              <select id="inp-energy" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+                <option value="1">1 - إرهاق شديد</option>
+                <option value="2">2 - منخفض</option>
+                <option value="3" selected>3 - متوسط</option>
+                <option value="4">4 - جيد</option>
+                <option value="5">5 - ممتاز</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-sleep">جودة النوم (1–5)</label>
+              <select id="inp-sleep" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+                <option value="1">1 - سيئ جداً</option>
+                <option value="2">2 - متقطع</option>
+                <option value="3" selected>3 - متوسط</option>
+                <option value="4">4 - جيد</option>
+                <option value="5">5 - عميق ومريح</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-dizziness">الدوخة اليوم</label>
+              <select id="inp-dizziness" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+                <option value="none" selected>لا توجد</option>
+                <option value="mild">خفيفة / عابرة</option>
+                <option value="severe">متكررة / شديدة</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-palpitations">خفقان القلب</label>
+              <select id="inp-palpitations" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+                <option value="none" selected>لا يوجد</option>
+                <option value="mild">خفيف</option>
+                <option value="severe">ملحوظ / مع مجهود</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-gi">حالة الجهاز الهضمي</label>
+              <select id="inp-gi" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+                <option value="good" selected>مريح ومستقر</option>
+                <option value="ibs">غازات / قولون عصبي</option>
+                <option value="gerd">ارتجاع / حموضة</option>
+                <option value="both">قولون + ارتجاع</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-walk">دقائق المشي اليوم</label>
+              <input id="inp-walk" type="number" min="0" max="120" value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-meal-adh">الالتزام بالوجبات</label>
+              <select id="inp-meal-adh" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+                <option value="full" selected>التزام كامل</option>
+                <option value="partial">التزام جزئي</option>
+                <option value="none">لم ألتزم</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" for="inp-workout-adh">حالة التمرين</label>
+              <select id="inp-workout-adh" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold bg-white">
+                <option value="rest" selected>يوم راحة / تقييم طبي</option>
+                <option value="done">أكملت الحصة</option>
+                <option value="stopped">توقفت بسبب ألم/تعب</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Neurological Red Flag Check -->
+          <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+            <label class="flex items-start gap-2 text-xs font-bold text-red-900 cursor-pointer">
+              <input type="checkbox" id="inp-redflag" class="mt-0.5 w-4 h-4 accent-red-600" />
+              <span>هل ظهر اليوم ضعف جديد في الرجلين/اليدين، اختلال في التوازن أو المشي، أو صعوبة في التحكم بالبول أو البراز؟</span>
+            </label>
+          </div>
+
+          <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm py-2.5 rounded-xl shadow-xs transition">
+            حفظ سجل اليوم وتحديث التحليل
+          </button>
+        </form>
+
+        <!-- Charts & History -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-2">تطور الوزن (كغ) ومحيط الخصر (سم)</h3>
+            <div class="relative h-60 w-full">
+              <canvas id="chart-weight-waist"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-2">مستوى الألم (0–10) ودقائق المشي</h3>
+            <div class="relative h-56 w-full">
+              <canvas id="chart-pain-walk"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-2">سجل الأيام المسجلة</h3>
+            <div id="logs-history-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: PERSONAL AI COACH ==================== -->
+    <section id="view-coach" class="tab-view space-y-4">
+      <!-- Weekly Automated Report Card -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center">
+              <i data-lucide="bot" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">المساعد الذكي الشخصي (المدرب والخبير الغذائي)</h2>
+              <p class="text-xs text-slate-500">يحلل بياناتك أسبوعياً ويعدل التغذية ضمن ميزانيتك دون تجاوز القيود الطبية أبداً</p>
+            </div>
+          </div>
+          <button type="button" id="btn-copy-report" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>نسخ التقرير للطبيب</span>
+          </button>
+        </div>
+
+        <div id="coach-weekly-report" class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-xs text-slate-800 space-y-2 leading-relaxed"></div>
+      </div>
+
+      <!-- Smart Budget Pantry Adapter -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+        <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="shopping-basket" class="w-4 h-4 text-teal-700"></i>
+          مُكيّف الوجبات الفوري حسب المتوفر في منزلك اليوم
+        </h3>
+        <p class="text-xs text-slate-500">حدّد المكونات المتوفرة لديك الآن، وسيبني لك المساعد يوماً غذائياً آمناً للقولون والارتجاع مع تنبيه صريح لأي نقص:</p>
+        <div class="flex flex-wrap gap-2" id="pantry-checkboxes">
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer"><input type="checkbox" value="potato" checked class="accent-teal-700" /> بطاطا</label>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer"><input type="checkbox" value="kesra" checked class="accent-teal-700" /> كسرة جزائرية</label>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer"><input type="checkbox" value="tomato" checked class="accent-teal-700" /> طماطم</label>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer"><input type="checkbox" value="pepper" checked class="accent-teal-700" /> فلفل حلو</label>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer"><input type="checkbox" value="zucchini_carrot" checked class="accent-teal-700" /> كوسة / جزر / خضر موسمية</label>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer"><input type="checkbox" value="lentils" class="accent-teal-700" /> عدس</label>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold cursor-pointer"><input type="checkbox" value="chickpeas_beans" class="accent-teal-700" /> حمص / لوبيا</label>
+        </div>
+        <button type="button" id="btn-generate-pantry-plan" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+          توليد وجبات اليوم بالموجود فقط
+        </button>
+        <div id="pantry-result" class="hidden bg-teal-50/70 border border-teal-200 rounded-xl p-3.5 text-xs text-slate-800 space-y-2"></div>
+      </div>
+
+      <!-- Gemini AI Live Connection Panel -->
+      <div class="bg-gradient-to-l from-indigo-50 to-teal-50 rounded-2xl p-4 border border-indigo-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">ربط الذكاء الاصطناعي الحقيقي (Google Gemini API)</h3>
+              <p class="text-[11px] text-slate-600">أضف مفتاح Gemini API المجاني من Google AI Studio لتفعيل محادثة ذكية وتحليل حي يراعي قيودك الطبية وميزانيتك تلقائياً</p>
+            </div>
+          </div>
+          <span id="gemini-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700">الوضع المحلي (بدون مفتاح)</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="inp-gemini-key" type="password" placeholder="أدخل مفتاح Gemini API هنا (AIza...)" class="sm:col-span-6 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono focus:outline-none focus:border-indigo-600" />
+          <select id="inp-gemini-model" class="sm:col-span-3 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold">
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (سريع)</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro (تحليل أعمق)</option>
+          </select>
+          <div class="sm:col-span-3 flex gap-1.5">
+            <button type="button" id="btn-save-gemini-key" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-3 rounded-xl transition">حفظ وربط</button>
+            <button type="button" id="btn-clear-gemini-key" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold py-2 px-2.5 rounded-xl transition" title="حذف المفتاح">حذف</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+          <span>يُحفظ المفتاح محلياً على جهازك فقط. عند غيابه يعمل المساعد الذكي بالوضع المحلي الآمن تلقائياً.</span>
+          <button type="button" id="btn-test-gemini" class="text-indigo-700 font-extrabold hover:underline">اختبار الاتصال بـ Gemini</button>
+        </div>
+      </div>
+
+      <!-- Interactive Coach Consultation (Gemini + Local Fallback) -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-slate-900">محادثة مباشرة مع مدربك الذكي (Gemini)</h3>
+          <button type="button" id="btn-gemini-weekly-ai" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold flex items-center gap-1.5 transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>تحليل أسبوعي ذكي بـ Gemini</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-q="rate" class="coach-quick-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-bold transition">ما هو معدل نزولي المتوقع؟</button>
+          <button type="button" data-q="pain" class="coach-quick-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-bold transition">ألم الرجل أو الكعب زاد اليوم</button>
+          <button type="button" data-q="dizzy" class="coach-quick-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-bold transition">شعرت بدوخة أو خفقان</button>
+          <button type="button" data-q="gerd" class="coach-quick-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-bold transition">الارتجاع أو القولون متهيج</button>
+          <button type="button" data-q="safe_alt" class="coach-quick-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-xs font-bold transition">هل يمكن زيادة شدة التمارين؟</button>
+        </div>
+
+        <div id="coach-chat-log" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5 max-h-80 overflow-y-auto text-xs"></div>
+
+        <form id="coach-chat-form" class="flex gap-2 pt-1">
+          <input id="inp-coach-message" type="text" placeholder="اكتب سؤالك هنا (مثلاً: عندي بطاطا وكوسة فقط اليوم، كيف أنظم وجباتي؟)" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs focus:outline-none focus:border-teal-600" />
+          <button type="submit" id="btn-coach-send" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shrink-0">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>إرسال</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 glass-nav border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg" aria-label="التنقل السفلي">
+    <button type="button" data-tab="dashboard" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span>الرئيسية</span>
+    </button>
+    <button type="button" data-tab="nutrition" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold">
+      <i data-lucide="utensils" class="w-5 h-5"></i>
+      <span>التغذية</span>
+    </button>
+    <button type="button" data-tab="training" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold">
+      <i data-lucide="dumbbell" class="w-5 h-5"></i>
+      <span>التدريب</span>
+    </button>
+    <button type="button" data-tab="tracking" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold">
+      <i data-lucide="activity" class="w-5 h-5"></i>
+      <span>المتابعة</span>
+    </button>
+    <button type="button" data-tab="coach" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold">
+      <i data-lucide="bot" class="w-5 h-5"></i>
+      <span>المساعد</span>
+    </button>
+  </nav>
+
+  <!-- Reusable In-Page Modal -->
+  <div id="app-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="modal-title" class="text-base font-extrabold text-slate-900"></h3>
+        <button type="button" id="modal-close" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="text-xs text-slate-700 space-y-3 leading-relaxed"></div>
+      <div id="modal-footer" class="flex justify-end gap-2 pt-2 border-t border-slate-100"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed top-16 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================== STORAGE & DEFAULT STATE ===================== */
+      const STORAGE_KEY = 'masar_alafia_v1';
+
+      const DEFAULT_STATE = {
+        startDate: new Date().toISOString().slice(0, 10),
+        profile: {
+          age: 36,
+          heightCm: 175,
+          startWeight: 90.0,
+          targetFirst: 80.0,
+          targetFinal: 76.0,
+          targetCalories: 1900
+        },
+        medical: {
+          clearedByDoctor: false,
+          clearedDate: null,
+          checks: {
+            neuroSpine: false,
+            cardioAnemia: false,
+            footHeel: false,
+            giNutrition: false
+          }
+        },
+        nutrition: {
+          currentDay: 1,
+          budgetMode: 'basic', // 'basic' | 'legumes'
+          giGentle: false,
+          waterCups: 0,
+          waterDate: new Date().toISOString().slice(0, 10),
+          completedMeals: {} // key: "YYYY-MM-DD": { b: bool, l: bool, d: bool, s: bool }
+        },
+        progress: {
+          unlockedPhase: 0,
+          selectedPhase: 0,
+          completedSessions: [], // array of session IDs e.g. 'p1_s1'
+          restDays: [] // array of dates YYYY-MM-DD
+        },
+        logs: [
+          {
+            date: new Date().toISOString().slice(0, 10),
+            weight: 90.0,
+            waist: 104,
+            pain: 3,
+            energy: 3,
+            sleep: 3,
+            dizziness: 'mild',
+            palpitations: 'mild',
+            gi: 'ibs',
+            walk: 10,
+            mealAdh: 'full',
+            workoutAdh: 'rest',
+            redFlag: false
+          }
+        ],
+        reminders: {
+          enabled: true,
+          waterTime: '11:00',
+          dinnerCutoff: '19:30',
+          logTime: '21:00'
+        },
+        soundEnabled: true,
+        gemini: {
+          apiKey: '',
+          model: 'gemini-2.5-flash'
+        }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const parsed = JSON.parse(raw);
+          return {
+            ...DEFAULT_STATE,
+            ...parsed,
+            profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
+            medical: {
+              ...DEFAULT_STATE.medical,
+              ...(parsed.medical || {}),
+              checks: { ...DEFAULT_STATE.medical.checks, ...((parsed.medical && parsed.medical.checks) || {}) }
+            },
+            nutrition: { ...DEFAULT_STATE.nutrition, ...(parsed.nutrition || {}) },
+            progress: { ...DEFAULT_STATE.progress, ...(parsed.progress || {}) },
+            reminders: { ...DEFAULT_STATE.reminders, ...(parsed.reminders || {}) },
+            gemini: { ...DEFAULT_STATE.gemini, ...(parsed.gemini || {}) },
+            logs: Array.isArray(parsed.logs) && parsed.logs.length ? parsed.logs : JSON.parse(JSON.stringify(DEFAULT_STATE.logs))
+          };
+        } catch (e) {
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Sandbox storage fallback: state stays in memory
+        }
+      }
+
+      let state = loadState();
+      let activeTab = 'dashboard';
+      let weightChart = null;
+      let painChart = null;
+
+      /* ===================== SVG EXERCISE DIAGRAMS (START & END) ===================== */
+      function getExerciseSVG(type, pos) {
+        const isEnd = pos === 'end';
+        const cBody = '#0f766e';
+        const cHead = '#115e59';
+        const cMat = '#cbd5e1';
+        const cArrow = '#d97706';
+
+        const wrap = (inner) => `
+          <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${pos === 'start' ? 'وضعية البداية' : 'وضعية النهاية'}">
+            <rect x="0" y="0" width="200" height="120" rx="10" fill="#f8fafc"/>
+            <line x1="16" y1="102" x2="184" y2="102" stroke="${cMat}" stroke-width="4" stroke-linecap="round"/>
+            ${inner}
+          </svg>`;
+
+        switch (type) {
+          case 'breathing':
+            return wrap(isEnd
+              ? `<circle cx="42" cy="88" r="10" fill="${cHead}"/>
+                 <rect x="52" y="84" width="60" height="16" rx="8" fill="${cBody}"/>
+                 <ellipse cx="84" cy="76" rx="16" ry="8" fill="#5eead4" opacity="0.8"/>
+                 <polyline points="110,92 135,66 155,98" fill="none" stroke="${cBody}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                 <path d="M84,65 L84,48 M79,53 L84,48 L89,53" stroke="${cArrow}" stroke-width="2.5" fill="none"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#0f172a" font-weight="bold">ارتفاع البطن بهدوء (شهيق)</text>`
+              : `<circle cx="42" cy="88" r="10" fill="${cHead}"/>
+                 <rect x="52" y="86" width="60" height="14" rx="7" fill="${cBody}"/>
+                 <polyline points="110,92 135,66 155,98" fill="none" stroke="${cBody}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#475569" font-weight="bold">استلقاء محايد مع ثني الركبتين</text>`);
+
+          case 'pelvic_tilt':
+            return wrap(isEnd
+              ? `<circle cx="42" cy="88" r="10" fill="${cHead}"/>
+                 <path d="M52,92 L112,92" stroke="${cBody}" stroke-width="14" stroke-linecap="round"/>
+                 <polyline points="112,92 136,66 156,98" fill="none" stroke="${cBody}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                 <path d="M95,70 L95,84 M90,79 L95,84 L100,79" stroke="${cArrow}" stroke-width="2.5" fill="none"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#0f172a" font-weight="bold">شد البطن وتثبيت أسفل الظهر بالأرض</text>`
+              : `<circle cx="42" cy="88" r="10" fill="${cHead}"/>
+                 <path d="M52,92 Q82,80 112,92" stroke="${cBody}" stroke-width="14" fill="none" stroke-linecap="round"/>
+                 <polyline points="112,92 136,66 156,98" fill="none" stroke="${cBody}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#475569" font-weight="bold">فراغ طبيعي خفيف تحت الظهر</text>`);
+
+          case 'ankle_pump':
+            return wrap(isEnd
+              ? `<circle cx="40" cy="88" r="10" fill="${cHead}"/>
+                 <line x1="50" y1="92" x2="152" y2="92" stroke="${cBody}" stroke-width="10" stroke-linecap="round"/>
+                 <line x1="152" y1="92" x2="144" y2="74" stroke="${cArrow}" stroke-width="7" stroke-linecap="round"/>
+                 <path d="M164,74 Q158,64 148,68" stroke="${cArrow}" stroke-width="2" fill="none"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#0f172a" font-weight="bold">سحب مشط القدم نحوك بلطف</text>`
+              : `<circle cx="40" cy="88" r="10" fill="${cHead}"/>
+                 <line x1="50" y1="92" x2="152" y2="92" stroke="${cBody}" stroke-width="10" stroke-linecap="round"/>
+                 <line x1="152" y1="92" x2="168" y2="96" stroke="${cBody}" stroke-width="7" stroke-linecap="round"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#475569" font-weight="bold">تمديد الكاحل للأمام بدون ألم</text>`);
+
+          case 'heel_slide':
+            return wrap(isEnd
+              ? `<circle cx="40" cy="88" r="10" fill="${cHead}"/>
+                 <line x1="50" y1="92" x2="112" y2="92" stroke="${cBody}" stroke-width="12" stroke-linecap="round"/>
+                 <polyline points="112,92 135,66 150,98" fill="none" stroke="${cArrow}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                 <path d="M168,90 L154,90 M159,86 L154,90 L159,94" stroke="${cArrow}" stroke-width="2.5" fill="none"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#0f172a" font-weight="bold">سحب الكعب تدريجياً مع ثبات الظهر</text>`
+              : `<circle cx="40" cy="88" r="10" fill="${cHead}"/>
+                 <line x1="50" y1="92" x2="170" y2="92" stroke="${cBody}" stroke-width="10" stroke-linecap="round"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#475569" font-weight="bold">الساق ممدودة على الأرض بلطف</text>`);
+
+          case 'glute_bridge':
+            return wrap(isEnd
+              ? `<circle cx="40" cy="88" r="10" fill="${cHead}"/>
+                 <line x1="50" y1="92" x2="128" y2="62" stroke="${cBody}" stroke-width="13" stroke-linecap="round"/>
+                 <line x1="128" y1="62" x2="146" y2="98" stroke="${cBody}" stroke-width="9" stroke-linecap="round"/>
+                 <path d="M96,64 L96,46 M91,51 L96,46 L101,51" stroke="${cArrow}" stroke-width="2.5" fill="none"/>
+                 <text x="100" y="22" font-size="10" text-anchor="middle" fill="#0f172a" font-weight="bold">رفع الحوض بخط مستقيم (رقبة مرتاحة)</text>`
+              : `<circle cx="40" cy="88" r="10" fill="${cHead}"/>
+                 <line x1="50" y1="92" x2="112" y2="92" stroke="${cBody}" stroke-width="13" stroke-linecap="round"/>
+                 <polyline points="112,92 134,66 150,98" fill="none" stroke="${cBody}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                 <text x="100" y="22" font-size="10" text-anchor="middle" fill="#475569" font-weight="bold">الحوض على الأرض والقدمان ثابتتان</text>`);
+
+          case 'wall_pushup':
+            return wrap(isEnd
+              ? `<line x1="165" y1="22" x2="165" y2="102" stroke="#64748b" stroke-width="6"/>
+                 <circle cx="132" cy="44" r="9" fill="${cHead}"/>
+                 <line x1="128" y1="54" x2="96" y2="98" stroke="${cBody}" stroke-width="10" stroke-linecap="round"/>
+                 <polyline points="124,60 144,68 162,56" fill="none" stroke="${cArrow}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                 <text x="86" y="24" font-size="10" text-anchor="middle" fill="#0f172a" font-weight="bold">اقتراب بطيء مع ظهر ورقبة مستقيمين</text>`
+              : `<line x1="165" y1="22" x2="165" y2="102" stroke="#64748b" stroke-width="6"/>
+                 <circle cx="112" cy="40" r="9" fill="${cHead}"/>
+                 <line x1="110" y1="50" x2="92" y2="98" stroke="${cBody}" stroke-width="10" stroke-linecap="round"/>
+                 <line x1="112" y1="56" x2="162" y2="56" stroke="${cBody}" stroke-width="6" stroke-linecap="round"/>
+                 <text x="86" y="24" font-size="10" text-anchor="middle" fill="#475569" font-weight="bold">الوقوف أمام الحائط بذراعين ممدودتين</text>`);
+
+          case 'sit_to_stand':
+            return wrap(isEnd
+              ? `<rect x="44" y="72" width="32" height="30" rx="3" fill="#cbd5e1"/>
+                 <circle cx="110" cy="30" r="9" fill="${cHead}"/>
+                 <line x1="110" y1="40" x2="110" y2="72" stroke="${cBody}" stroke-width="11" stroke-linecap="round"/>
+                 <line x1="110" y1="72" x2="110" y2="98" stroke="${cBody}" stroke-width="9" stroke-linecap="round"/>
+                 <path d="M132,74 L132,46 M127,51 L132,46 L137,51" stroke="${cArrow}" stroke-width="2.5" fill="none"/>
+                 <text x="100" y="16" font-size="10" text-anchor="middle" fill="#0f172a" font-weight="bold">وقوف متوازن ببطء لتجنب الدوخة</text>`
+              : `<rect x="44" y="72" width="32" height="30" rx="3" fill="#cbd5e1"/>
+                 <circle cx="64" cy="42" r="9" fill="${cHead}"/>
+                 <polyline points="64,52 64,72 92,72 92,98" fill="none" stroke="${cBody}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                 <text x="100" y="16" font-size="10" text-anchor="middle" fill="#475569" font-weight="bold">جلوس مستقيم على كرسي ثابت</text>`);
+
+          case 'bird_dog':
+            return wrap(isEnd
+              ? `<circle cx="52" cy="58" r="8" fill="${cHead}"/>
+                 <line x1="62" y1="62" x2="122" y2="62" stroke="${cBody}" stroke-width="11" stroke-linecap="round"/>
+                 <line x1="68" y1="64" x2="68" y2="98" stroke="${cBody}" stroke-width="7" stroke-linecap="round"/>
+                 <line x1="118" y1="64" x2="118" y2="98" stroke="${cBody}" stroke-width="7" stroke-linecap="round"/>
+                 <line x1="122" y1="62" x2="168" y2="62" stroke="${cArrow}" stroke-width="7" stroke-linecap="round"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#0f172a" font-weight="bold">مد ساق واحدة للخلف مع ظهر مستوٍ</text>`
+              : `<circle cx="52" cy="58" r="8" fill="${cHead}"/>
+                 <line x1="62" y1="62" x2="122" y2="62" stroke="${cBody}" stroke-width="11" stroke-linecap="round"/>
+                 <line x1="68" y1="64" x2="68" y2="98" stroke="${cBody}" stroke-width="7" stroke-linecap="round"/>
+                 <line x1="118" y1="64" x2="118" y2="98" stroke="${cBody}" stroke-width="7" stroke-linecap="round"/>
+                 <text x="100" y="24" font-size="10" text-anchor="middle" fill="#475569" font-weight="bold">وضعية الارتكاز الأربع برقبة محايدة</text>`);
+
+          default: // walking / posture
+            return wrap(isEnd
+              ? `<circle cx="104" cy="30" r="9" fill="${cHead}"/>
+                 <line x1="104" y1="40" x2="104" y2="70" stroke="${cBody}" stroke-width="10" stroke-linecap="round"/>
+                 <line x1="104" y1="70" x2="86" y2="98" stroke="${cBody}" stroke-width="8" stroke-linecap="round"/>
+                 <line x1="104" y1="70" x2="124" y2="98" stroke="${cArrow}" stroke-width="8" stroke-linecap="round"/>
+                 <text x="100" y="16" font-size="10" text-anchor="middle" fill="#0f172a" font-weight="bold">خطوات هادئة ومستوية بدون ألم كعب</text>`
+              : `<circle cx="96" cy="30" r="9" fill="${cHead}"/>
+                 <line x1="96" y1="40" x2="96" y2="70" stroke="${cBody}" stroke-width="10" stroke-linecap="round"/>
+                 <line x1="96" y1="70" x2="96" y2="98" stroke="${cBody}" stroke-width="8" stroke-linecap="round"/>
+                 <text x="100" y="16" font-size="10" text-anchor="middle" fill="#475569" font-weight="bold">وقفة معتدلة ونظر للأمام</text>`);
+        }
+      }
+
+      /* ===================== 14-DAY ECONOMIC ALGERIAN MEAL DATABASE ===================== */
+      const MEAL_PLANS = [
+        {
+          day: 1,
+          b: { name: 'كسرة جزائرية + خيار مقشر + تيزانة بابونج', qty: '70غ كسرة + 1 حبة خيار مقشر + ملعقة صغيرة زيت زيتون', prep: 'تُؤكل الكسرة ببطء مع زيت الزيتون والخيار المقشر، ويُشرب البابونج الدافئ بعد 20 دقيقة.', cal: 340 },
+          l_basic: { name: 'بطاطا مسلوقة ومهروسة مع كوسة وجزر + كسرة', qty: '250غ بطاطا + 150غ كوسة وجزر + 60غ كسرة + م.ص زيت', prep: 'تُسلق البطاطا والكوسة والجزر مع قليل من الكمون والملح الخفيف وتُهرس بدون قلي.', cal: 680 },
+          l_legumes: { name: 'شوربة عدس أحمر مقشر مع جزر + كسرة', qty: '80غ عدس أحمر جاف + 100غ جزر + 60غ كسرة + كمون', prep: 'يُغسل العدس الأحمر جيداً ويُطهى مع الجزر والكمون حتى يصبح ناعماً وخفيفاً على القولون.', cal: 710 },
+          d: { name: 'طاجين خضر موسمية (كوسة وبطاطا وفلفل حلو مشوي مقشر)', qty: '150غ بطاطا + 150غ كوسة + 1 فلفل حلو مقشر + 50غ كسرة', prep: 'يُطهى على نار هادئة بالماء وملعقة صغيرة زيت بدون طماطم مركزة، ويُؤكل قبل النوم بـ 3 ساعات.', cal: 520 },
+          s: { name: 'وجبة خفيفة عند الجوع: حبة جزر مسلوق أو 40غ كسرة جافة', qty: '100غ جزر أو 40غ كسرة', prep: 'تساعد على منع هبوط السكر والدوخة بين الوجبات.', cal: 150 },
+          water: '2.4 لتر (10 أكواب)'
+        },
+        {
+          day: 2,
+          b: { name: 'بطاطا صغيرة مسلوقة دافئة + كسرة خفيفة', qty: '120غ بطاطا مسلوقة + 45غ كسرة + رشة كمون', prep: 'تُسلق البطاطا بقشرتها ثم تُقشر وتُؤكل دافئة لتثبيت الطاقة ومنع هبوط الضغط الصباحي.', cal: 350 },
+          l_basic: { name: 'مرق خضر بيضاء (لفت، كوسة، جزر، بطاطا) + كسرة', qty: '220غ بطاطا + 200غ خضر + 70غ كسرة + م.ص زيت', prep: 'مرق أبيض بدون طماطم مركزة وبدون ثوم نيء، مثالي لتهدئة الارتجاع والقولون.', cal: 700 },
+          l_legumes: { name: 'حمص مطحون دافئ (منقوع 24 ساعة ومقشر) + كسرة + خس', qty: '75غ حمص جاف + 65غ كسرة + أوراق خس + كمون', prep: 'يُنقع الحمص 24 ساعة مع تغيير الماء، يُسلق جيداً وتُنزع قشرته لتقليل الغازات.', cal: 730 },
+          d: { name: 'حساء بطاطا وكوسة مطحون (فولوتي اقتصادي)', qty: '180غ بطاطا + 150غ كوسة + 45غ كسرة', prep: 'يُسلق الجميع في ماء وقليل من الملح والكمون ويُطحن ليصبح عشاءً خفيفاً جداً.', cal: 490 },
+          s: { name: 'شاي أعشاب دافئ (يانسون) + 35غ كسرة', qty: 'كوب يانسون + 35غ كسرة', prep: 'بدون سكر أو بسكر خفيف جداً عند الحاجة.', cal: 130 },
+          water: '2.4 لتر (10 أكواب)'
+        },
+        {
+          day: 3,
+          b: { name: 'كسرة + طماطم مقشرة ومنزوعة البذور (أو كوسة مطهوة للارتجاع)', qty: '75غ كسرة + 1 طماطم صغيرة مقشرة + م.ص زيت زيتون', prep: 'نزع قشرة وبذور الطماطم يقلل الحموضة والتهيج (تُستبدل بالخيار عند الارتجاع).', cal: 340 },
+          l_basic: { name: 'شكشوكة خفيفة بالماء (فلفل حلو مقشر + كوسة + بطاطا مسلوقة)', qty: '240غ بطاطا + 150غ فلفل حلو مقشر وكوسة + 60غ كسرة', prep: 'يُشوى الفلفل ويُقشر ثم يُطهى بالماء مع قليل من الزيت بدون قلي.', cal: 690 },
+          l_legumes: { name: 'لوبيا بيضاء منقوعة 24 ساعة ومطبوخة بالكمون والجزر + كسرة', qty: '75غ لوبيا جافة + 100غ جزر + 60غ كسرة', prep: 'تُرمى مياه النقع والسلق الأولى لتقليل السكريات المسببة لغازات القولون.', cal: 720 },
+          d: { name: 'بطاطا في الفرن مع أعشاب (زعتر خفيف وكمون) + سلطة خس', qty: '220غ بطاطا مقطعة + 100غ خس + 40غ كسرة', prep: 'تُدهن البطاطا بملعقة صغيرة زيت وتُشوى في الفرن حتى تنضج.', cal: 510 },
+          s: { name: 'حبة خيار مقشر + 30غ كسرة', qty: '1 خيار + 30غ كسرة', prep: 'خفيفة ومنعشة.', cal: 120 },
+          water: '2.5 لتر (10 أكواب)'
+        },
+        {
+          day: 4,
+          b: { name: 'كسرة دافئة + ملعقة صغيرة زيت زيتون + بابونج', qty: '75غ كسرة + م.ص زيت + كوب بابونج', prep: 'فطور لطيف جداً على المعدة ويمنح طاقة مستقرة.', cal: 345 },
+          l_basic: { name: 'خضر موسمية مطهوة على البخار (بطاطا، جزر، لفت، سلق) + كسرة', qty: '250غ بطاطا + 200غ خضر + 70غ كسرة', prep: 'الطهي بالبخار يحافظ على المعادن والفيتامينات دون إضافة دهون.', cal: 700 },
+          l_legumes: { name: 'عدس بني مطبوخ مع كوسة وجزر + كسرة', qty: '80غ عدس جاف + 120غ كوسة وجزر + 60غ كسرة', prep: 'يُنقع العدس 6 ساعات قبل الطهي ويُضاف الكمون لتخفيف الانتفاخ.', cal: 730 },
+          d: { name: 'سلق (أو سبانخ موسمية) مطهو على البخار مع بطاطا مهروسة', qty: '150غ سلق + 180غ بطاطا + 45غ كسرة', prep: 'السلق يساهم جزئياً في الحديد والمغنيسيوم ضمن ميزانية منخفضة.', cal: 500 },
+          s: { name: 'قطعة بطاطا مسلوقة (100غ) مع رشة ملح خفيفة', qty: '100غ بطاطا', prep: 'تساعد عند الشعور بالدوخة الخفيفة.', cal: 95 },
+          water: '2.4 لتر (10 أكواب)'
+        },
+        {
+          day: 5,
+          b: { name: 'كسرة + جزر مبشور مطهو قليلاً + تيزانة يانسون', qty: '70غ كسرة + 100غ جزر + م.ص زيت', prep: 'الجزر المطهو لطيف جداً على القولون العصبي.', cal: 340 },
+          l_basic: { name: 'غراتان اقتصادي بالماء (طبقات بطاطا وكوسة بالفرن) + كسرة', qty: '260غ بطاطا + 150غ كوسة + 60غ كسرة', prep: 'بدون جبن أو حليب (خالي من اللاكتوز)؛ يُغطى بالماء المتبل بالكمون ويُخبز.', cal: 690 },
+          l_legumes: { name: 'شوربة عدس أحمر وبطاطا مهروسة + كسرة', qty: '70غ عدس أحمر + 120غ بطاطا + 60غ كسرة', prep: 'وجبة مشبعة وغنية بالألياف اللطيفة والبروتين النباتي.', cal: 715 },
+          d: { name: 'خضر مشوية بالفرن (فلفل حلو مقشر، كوسة، جزر) + كسرة', qty: '250غ خضر + 60غ كسرة + م.ص زيت', prep: 'عشاء قليل الدهون يمنع ارتجاع الليل.', cal: 470 },
+          s: { name: 'خس وخيار مقشر + 35غ كسرة', qty: '100غ خضر + 35غ كسرة', prep: 'وجبة خفيفة مسائية مبكرة.', cal: 130 },
+          water: '2.4 لتر (10 أكواب)'
+        },
+        {
+          day: 6,
+          b: { name: 'بطاطا مهروسة بالماء وقطرة زيت + كسرة صغيرة', qty: '140غ بطاطا + 40غ كسرة + كمون', prep: 'تمد الجسم بنشويات بطيئة وتقلل حموضة الصباح.', cal: 345 },
+          l_basic: { name: 'طاجين بسباس (شمر) وبطاطا وجزر + كسرة', qty: '230غ بطاطا + 180غ بسباس وجزر + 65غ كسرة', prep: 'البسباس ممتاز جداً لتهدئة غازات القولون العصبي.', cal: 695 },
+          l_legumes: { name: 'حمص بالكمون مع بطاطا مسلوقة + سلطة خس', qty: '75غ حمص منقوع ومقشر + 150غ بطاطا + 50غ كسرة', prep: 'مصدر اقتصادي جيد للألياف والبروتين النباتي.', cal: 725 },
+          d: { name: 'مرق كوسة وجزر خفيف + كسرة', qty: '250غ خضر + 65غ كسرة + م.ص زيت', prep: 'خفيف وسهل الهضم قبل النوم بـ 3 ساعات.', cal: 480 },
+          s: { name: 'تيزانة بابونج + 40غ كسرة', qty: 'كوب + 40غ كسرة', prep: 'دافئ ومهدئ للمعدة.', cal: 145 },
+          water: '2.4 لتر (10 أكواب)'
+        },
+        {
+          day: 7,
+          b: { name: 'كسرة + خيار مقشر + م.ص زيت زيتون', qty: '75غ كسرة + 1 خيار + م.ص زيت', prep: 'وجبة متوازنة وبسيطة.', cal: 345 },
+          l_basic: { name: 'كسكس خفيف بالخضر الموسمية (أو بطاطا وخضر بالمرق الأبيض)', qty: '160غ كسكس مطبوخ (أو 250غ بطاطا) + 200غ كوسة وجزر ولفت', prep: 'الكسكس بالخضر بمرق أبيض خفيف بدون فلفل حار وبدون دهون زائدة.', cal: 700 },
+          l_legumes: { name: 'كسكس بالخضر والحمص المقشر (كمية مقننة)', qty: '150غ كسكس مطبوخ + 60غ حمص مطبوخ مقشر + 180غ خضر', prep: 'وجبة تقليدية اقتصادية ومغذية بكمية مدروسة.', cal: 735 },
+          d: { name: 'حساء خضر مطحون (جزر، بطاطا، بسباس) + كسرة', qty: '160غ بطاطا + 150غ خضر + 45غ كسرة', prep: 'مريح جداً للجهاز الهضمي في نهاية الأسبوع.', cal: 495 },
+          s: { name: 'حبة جزر مسلوق + كوب يانسون', qty: '100غ جزر', prep: 'خفيف جداً.', cal: 60 },
+          water: '2.5 لتر (10 أكواب)'
+        }
+      ];
+
+      function getMealDayData(dayNum) {
+        const idx = ((dayNum - 1) % MEAL_PLANS.length);
+        const base = MEAL_PLANS[idx];
+        const useLegumes = state.nutrition.budgetMode === 'legumes' && !state.nutrition.giGentle;
+        const lunch = useLegumes ? base.l_legumes : base.l_basic;
+
+        const cleanGI = (txt) => {
+          if (!state.nutrition.giGentle) return txt;
+          return txt
+            .replace(/طماطم مقشرة ومنزوعة البذور/g, 'خيار مقشر (بديل لطيف للارتجاع)')
+            .replace(/فلفل حلو مشوي مقشر/g, 'كوسة مطهوة بالبخار (بديل للقولون)')
+            .replace(/فلفل حلو مقشر/g, 'كوسة وجزر (بديل للقولون)');
+        };
+
+        return {
+          day: dayNum,
+          cycle: Math.floor((dayNum - 1) / 7) + 1,
+          water: base.water,
+          meals: [
+            { key: 'b', label: 'الإفطار', icon: 'sunrise', name: cleanGI(base.b.name), qty: base.b.qty, prep: base.b.prep, cal: base.b.cal },
+            { key: 'l', label: 'الغداء', icon: 'sun', name: cleanGI(lunch.name), qty: lunch.qty, prep: lunch.prep, cal: lunch.cal },
+            { key: 'd', label: 'العشاء (قبل النوم بـ 3 ساعات)', icon: 'moon', name: cleanGI(base.d.name), qty: base.d.qty, prep: base.d.prep, cal: base.d.cal },
+            { key: 's', label: 'وجبة خفيفة اختيارية', icon: 'apple', name: cleanGI(base.s.name), qty: base.s.qty, prep: base.s.prep, cal: base.s.cal }
+          ]
+        };
+      }
+
+      /* ===================== 8 PHASES & MEDICALLY GATED EXERCISES ===================== */
+      const PHASES = [
+        {
+          id: 0,
+          title: 'المرحلة 0: التقييم والسلامة الطبية',
+          goal: 'الفحص الطبي المباشر وتأمين الموافقة قبل أي تمرين',
+          targetWeightNote: 'الوزن الحالي: 90 كغ — التركيز على الفحوصات والتغذية الآمنة فقط',
+          sessions: []
+        },
+        {
+          id: 1,
+          title: 'المرحلة 1: البداية والتأقلم العصبي والحركي',
+          goal: 'تفعيل التنفس الحجابي وثبات الحوض بدون ضغط على الرقبة أو الظهر',
+          targetWeightNote: '88–90 كغ • حصص قصيرة (10–12 دقيقة)',
+          sessions: [
+            {
+              id: 'p1_s1', day: 'الحصة 1', title: 'تنفس حجابي وثبات لطيف للعمود الفقري', durationMin: 10,
+              exercises: [
+                {
+                  name: 'التنفس الحجابي بالاستلقاء (Diaphragmatic Breathing)',
+                  svg: 'breathing',
+                  muscles: 'الحجاب الحاجز، عضلات البطن العميقة، تهدئة الجهاز العصبي',
+                  workSec: 45, restSec: 20, reps: '2 جولات × 45 ثانية',
+                  steps: [
+                    'استلقِ على ظهرك على سطح مستوٍ مع وسادة رفيعة تحافظ على استقامة الرقبة بدون ثني.',
+                    'اثنِ ركبتيك وثبّت قدميك على الأرض لتخفيف الضغط عن الفقرات القطنية.',
+                    'خذ شهيقاً هادئاً من الأنف لمدة 4 ثوانٍ مع ارتفاع البطن، ثم زفيراً بطيئاً لمدة 6 ثوانٍ.'
+                  ],
+                  alt: 'يمكن تنفيذه وأنت جالس على كرسي بظهر مسنود إذا شعرت بدوخة عند الاستلقاء.'
+                },
+                {
+                  name: 'إمالة الحوض اللطيفة (Gentle Pelvic Tilt)',
+                  svg: 'pelvic_tilt',
+                  muscles: 'البطن المستعرض، استقرار الفقرات القطنية L4-L5',
+                  workSec: 35, restSec: 25, reps: '8 تكرارات بطيئة',
+                  steps: [
+                    'في نفس وضعية الاستلقاء مع ثني الركبتين والرقبة مرتاحة تماماً.',
+                    'شد عضلات البطن السفلية بلطف لتقريب أسفل الظهر نحو الأرض دون حبس النفس.',
+                    'اثبت 3 ثوانٍ ثم استرخِ ببطء. أوقف فوراً إذا زاد ألم المؤخرة أو الساق.'
+                  ],
+                  alt: 'تقليل مدى الحركة بنسبة 50% والتركيز على شد البطن الخفيف فقط.'
+                },
+                {
+                  name: 'تحريك الكاحل اللطيف (Ankle Pumps)',
+                  svg: 'ankle_pump',
+                  muscles: 'عضلات الساق السفلى، تنشيط الدورة الدموية وتخفيف تيبس الكعب',
+                  workSec: 40, restSec: 20, reps: '15 حركة بطيئة لكل قدم',
+                  steps: [
+                    'استلقِ أو اجلس بظهر مسنود ومدّ ساقيك بارتياح.',
+                    'اسحب مشط القدم نحوك ببطء دون ألم حاد في الكعب، ثم ادفعه للأمام بلطف.',
+                    'حافظ على التنفس المنتظم لتنشيط الدورة الدموية وتقليل هبوط الضغط.'
+                  ],
+                  alt: 'تحريك قدم واحدة فقط في كل مرة بنطاق حركة صغير جداً.'
+                }
+              ]
+            },
+            {
+              id: 'p1_s2', day: 'الحصة 2', title: 'انزلاق الكعب وثبات الحوض الآمن', durationMin: 12,
+              exercises: [
+                {
+                  name: 'انزلاق الكعب المدعوم (Supported Heel Slides)',
+                  svg: 'heel_slide',
+                  muscles: 'ثبات الجذع العميق، حركة الورك والركبة بدون حمل على الكعب',
+                  workSec: 40, restSec: 25, reps: '6 تكرارات لكل ساق',
+                  steps: [
+                    'استلقِ على ظهرك مع ركبتين مثنيتين ورقبة مستقيمة تماماً.',
+                    'شد بطنك بخفة، ثم ازلق كعب ساق واحدة ببطء للأمام على الأرض دون تقوّس الظهر.',
+                    'أعد الكعب ببطء وبدّل الساق. توقف فوراً عند أي شد عصبي خلف الساق.'
+                  ],
+                  alt: 'مد الساق لنصف المسافة فقط مع بقاء الركبة مثنية قليلاً.'
+                },
+                {
+                  name: 'المشي المنزلي المقسّم الهادئ',
+                  svg: 'walking',
+                  muscles: 'تحمل القلب اللطيف، تنشيط المفاصل والعضلات الكبيرة',
+                  workSec: 180, restSec: 60, reps: '3 دقائق هادئة × جولتين',
+                  steps: [
+                    'امشِ داخل المنزل على أرض مستوية بخطوات قصيرة ومريحة مع حذاء منزلي مبطّن للكعب.',
+                    'أبقِ نظرك للأمام ورقبتك في وضع محايد، وتوقف فوراً عند ألم الكعب أو الخفقان أو الدوخة.'
+                  ],
+                  alt: 'تقليص المشي إلى دقيقتين ثم جلوس للراحة لمدة دقيقتين.'
+                }
+              ]
+            },
+            {
+              id: 'p1_s3', day: 'الحصة 3', title: 'تثبيت التأقلم وتوازن القوام', durationMin: 12,
+              exercises: [
+                {
+                  name: 'التنفس الحجابي + شد البطن اللطيف',
+                  svg: 'breathing',
+                  muscles: 'الجذع العميق وحماية العمود الفقري',
+                  workSec: 45, restSec: 20, reps: 'جولتان × 45 ثانية',
+                  steps: [
+                    'استلقِ برقبة مسنودة بوسادة منخفضة وركبتين مثنيتين.',
+                    'أثناء الزفير البطيء، شد البطن للداخل بنسبة 30% فقط دون تحريك الرقبة أو الأكتاف.'
+                  ],
+                  alt: 'التنفيذ جالساً على كرسي بظهر مستقيم.'
+                },
+                {
+                  name: 'الوقوف والجلوس البطيء على كرسي (Controlled Sit-to-Stand)',
+                  svg: 'sit_to_stand',
+                  muscles: 'عضلات الفخذين والأرداف، التوازن وتجنب هبوط الضغط',
+                  workSec: 40, restSec: 30, reps: '6 تكرارات بطيئة جداً',
+                  steps: [
+                    'اجلس على كرسي ثابت وعالٍ نسبياً بظهر مستقيم.',
+                    'قف ببطء شديد خلال 3 ثوانٍ مع الزفير (الوقوف البطيء يمنع الدوخة الانتصابية).',
+                    'انتظر ثانيتين وأنت واقف، ثم اجلس بتحكم كامل.'
+                  ],
+                  alt: 'الاستعانة بمسند الكرسي أو حافة الطاولة باليدين أثناء النهوض.'
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 2,
+          title: 'المرحلة 2: تحسين الحركة والتحمل',
+          goal: 'تفعيل عضلات الأرداف والصدر بدون حمل محوري على الرقبة',
+          targetWeightNote: '86–88 كغ • حصص 15 دقيقة',
+          sessions: [
+            {
+              id: 'p2_s1', day: 'الحصة 1', title: 'تفعيل الأرداف ودفع الحائط المحايد', durationMin: 15,
+              exercises: [
+                {
+                  name: 'جسر الأرداف المنخفض (Low Glute Bridge)',
+                  svg: 'glute_bridge',
+                  muscles: 'الأرداف، أوتار الركبة، دعم أسفل الظهر',
+                  workSec: 40, restSec: 30, reps: '8 تكرارات × ارتفاع منخفض',
+                  steps: [
+                    'استلقِ على ظهرك مع ثني الركبتين ووضع الذراعين بجانبك — لا تضع وزناً على الرقبة أبداً.',
+                    'ارفع الحوض بضع سنتيمترات فقط بشد الأرداف حتى يستقيم الجذع مع الفخذين دون تقوّس الظهر.',
+                    'اثبت ثانيتين ثم انزل ببطء شديد.'
+                  ],
+                  alt: 'شد عضلات الأرداف وأنت على الأرض (Isometric Glute Squeeze) دون رفع الحوض.'
+                },
+                {
+                  name: 'دفع الحائط برقبة محايدة (Wall Push-Up)',
+                  svg: 'wall_pushup',
+                  muscles: 'الصدر، الكتف الأمامي، استقرار لوح الكتف بدون ضغط عنقي',
+                  workSec: 40, restSec: 30, reps: '8–10 تكرارات',
+                  steps: [
+                    'قف أمام الحائط بمسافة ذراع وضع كفيك بمستوى الصدر.',
+                    'أبقِ الرقبة على خط واحد مع الظهر (لا ترفع ذقنك للأعلى ولا تسقط رأسك).',
+                    'اثنِ مرفقيك ببطء للاقتراب من الحائط ثم ادفع للخلف مع الزفير.'
+                  ],
+                  alt: 'تقريب القدمين أكثر من الحائط لتقليل الحمل إلى النصف.'
+                }
+              ]
+            },
+            {
+              id: 'p2_s2', day: 'الحصة 2', title: 'التحمل اللطيف والمشي المقسم', durationMin: 15,
+              exercises: [
+                {
+                  name: 'الوقوف والجلوس المتوازن (Sit-to-Stand)',
+                  svg: 'sit_to_stand',
+                  muscles: 'الفخذان، الأرداف، الثبات الوظيفي',
+                  workSec: 45, restSec: 30, reps: '8 تكرارات بطيئة',
+                  steps: [
+                    'انهض ببطء مع توزيع الوزن بالتساوي على القدمين دون تقويس الظهر.',
+                    'توقف لأي دوخة أو ألم حاد في الكعب.'
+                  ],
+                  alt: 'وضع وسادة إضافية على الكرسي لرفع مستوى الجلوس.'
+                },
+                {
+                  name: 'المشي المنزلي المقسّم (10 دقائق)',
+                  svg: 'walking',
+                  muscles: 'القلب والتنفس وحرق السعرات الآمن',
+                  workSec: 300, restSec: 60, reps: '5 دقائق × جولتين',
+                  steps: [
+                    'امشِ بوتيرة هادئة تسمح لك بالتحدث بسهولة دون لهث أو خفقان.',
+                    'ارتدِ حذاءً مبطناً لتقليل الضغط على الكعب.'
+                  ],
+                  alt: '3 دقائق مشي + دقيقتان راحة جالساً.'
+                }
+              ]
+            },
+            {
+              id: 'p2_s3', day: 'الحصة 3', title: 'توازن الجذع والحوض', durationMin: 15,
+              exercises: [
+                {
+                  name: 'إمالة الحوض + انزلاق الكعب المتبادل',
+                  svg: 'heel_slide',
+                  muscles: 'البطن العميق واستقرار القطنية',
+                  workSec: 45, restSec: 25, reps: '8 تكرارات لكل جانب',
+                  steps: [
+                    'حافظ على ثبات أسفل الظهر أثناء تحريك كعب واحد ببطء ثم إعادته.'
+                  ],
+                  alt: 'تقليل مدى التمديد.'
+                },
+                {
+                  name: 'جسر الأرداف المنخفض',
+                  svg: 'glute_bridge',
+                  muscles: 'الأرداف ودعم الحوض',
+                  workSec: 45, restSec: 30, reps: '10 تكرارات',
+                  steps: [
+                    'ارفع الحوض ببطء دون أي ضغط على الرقبة وتنفس بسلاسة.'
+                  ],
+                  alt: 'الضغط المتساوي للأرداف على الأرض.'
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 3,
+          title: 'المرحلة 3: تطوير القوة العضلية الآمنة',
+          goal: 'بناء القوة الداعمة للعمود الفقري دون أي انحناء عميق أو التواء',
+          targetWeightNote: '84–86 كغ • حصص 18 دقيقة',
+          sessions: [
+            {
+              id: 'p3_s1', day: 'الحصة 1', title: 'توازن الطائر المعدّل (ساق فقط) + جسر الأرداف', durationMin: 18,
+              exercises: [
+                {
+                  name: 'تمرين الطائر المعدّل — مد الساق فقط (Modified Bird-Dog)',
+                  svg: 'bird_dog',
+                  muscles: 'عضلات الظهر العميقة، الأرداف، ثبات العمود الفقري المحايد',
+                  workSec: 45, restSec: 30, reps: '6 تكرارات لكل ساق',
+                  steps: [
+                    'ارتكز على اليدين والركبتين (ضع وسادة تحت الركبتين) وأبقِ نظرك لأسفل بين كفيك حتى تبقى الرقبة محايدة تماماً.',
+                    'مد ساقاً واحدة للخلف ببطء بمستوى الحوض دون تقوّس الظهر أو التواء الحوض.',
+                    'اثبت ثانيتين ثم أعدها ببطء وبدّل الساق.'
+                  ],
+                  alt: 'إبقاء أصابع القدم ملامسة للأرض أثناء مد الساق للخلف.'
+                },
+                {
+                  name: 'دفع الحائط البطيء (Wall Push-Up Tempo)',
+                  svg: 'wall_pushup',
+                  muscles: 'الجزء العلوي ودعم الكتفين',
+                  workSec: 45, restSec: 30, reps: '12 تكراراً',
+                  steps: [
+                    'ثانيتان للاقتراب من الحائط وثانيتان للدفع، مع ثبات كامل للرقبة.'
+                  ],
+                  alt: '8 تكرارات بوتيرة مريحة.'
+                }
+              ]
+            },
+            {
+              id: 'p3_s2', day: 'الحصة 2', title: 'قوة الساقين الوظيفية + ثبات البطن', durationMin: 18,
+              exercises: [
+                {
+                  name: 'الوقوف والجلوس المتحكم (Chair Squat)',
+                  svg: 'sit_to_stand',
+                  muscles: 'الفخذان والأرداف بدون حمل على الرقبة',
+                  workSec: 45, restSec: 35, reps: '10 تكرارات',
+                  steps: [
+                    'انزل ببطء حتى تلامس الكرسي برفق ثم قف باستقامة وهدوء.'
+                  ],
+                  alt: 'الجلوس الكامل والتوقف ثانية قبل النهوض.'
+                },
+                {
+                  name: 'جسر الأرداف مع ثبات 5 ثوانٍ',
+                  svg: 'glute_bridge',
+                  muscles: 'الأرداف وأوتار الركبة',
+                  workSec: 45, restSec: 30, reps: '8 تكرارات × 5 ثوانٍ ثبات',
+                  steps: [
+                    'ارفع الحوض بارتفاع معتدل، اثبت 5 ثوانٍ مع تنفس طبيعي ثم انزل.'
+                  ],
+                  alt: 'ثبات لثانيتين فقط.'
+                }
+              ]
+            },
+            {
+              id: 'p3_s3', day: 'الحصة 3', title: 'دورة التحمل العضلي الآمنة', durationMin: 18,
+              exercises: [
+                {
+                  name: 'تمرين الطائر المعدّل (ساق فقط)',
+                  svg: 'bird_dog',
+                  muscles: 'الجذع والظهر العميق',
+                  workSec: 45, restSec: 30, reps: '8 لكل ساق',
+                  steps: ['حركة بطيئة جداً مع ظهر مستوٍ كالطاولة ورقبة محايدة.'],
+                  alt: 'انزلاق القدم على الأرض.'
+                },
+                {
+                  name: 'المشي المقسم (12 دقيقة)',
+                  svg: 'walking',
+                  muscles: 'اللياقة الهوائية الآمنة',
+                  workSec: 360, restSec: 60, reps: '6 دقائق × جولتين',
+                  steps: ['خطوات متزنة على أرض مستوية مع مراقبة الكعب والنبض.'],
+                  alt: '4 دقائق × جولتين.'
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 4,
+          title: 'المرحلة 4: تحسين اللياقة وخفض الدهون',
+          goal: 'رفع حجم الحركة الآمن تدريجياً لتعزيز حرق الدهون مع حماية العضلات',
+          targetWeightNote: '82–84 كغ • حصص 20 دقيقة',
+          sessions: [
+            {
+              id: 'p4_s1', day: 'الحصة 1', title: 'دائرة المقاومة المنزلية الآمنة', durationMin: 20,
+              exercises: [
+                {
+                  name: 'الوقوف والجلوس على كرسي + ثبات ثانيتين',
+                  svg: 'sit_to_stand',
+                  muscles: 'الأطراف السفلية',
+                  workSec: 50, restSec: 30, reps: '12 تكراراً',
+                  steps: ['انهض بهدوء وثبّت توازنك دون استعجال.'],
+                  alt: '8 تكرارات مع راحة أطول.'
+                },
+                {
+                  name: 'دفع على طاولة ثابتة أو حائط',
+                  svg: 'wall_pushup',
+                  muscles: 'الصدر والذراعين وثبات الجذع',
+                  workSec: 45, restSec: 30, reps: '12 تكراراً',
+                  steps: ['جسم مستقيم ورقبة على نفس خط العمود الفقري.'],
+                  alt: 'دفع الحائط العمودي.'
+                },
+                {
+                  name: 'جسر الأرداف',
+                  svg: 'glute_bridge',
+                  muscles: 'الأرداف والقطنية',
+                  workSec: 50, restSec: 30, reps: '12 تكراراً',
+                  steps: ['رفع محكم بدون تقوس قطني أو ضغط عنقي.'],
+                  alt: '8 تكرارات.'
+                }
+              ]
+            },
+            {
+              id: 'p4_s2', day: 'الحصة 2', title: 'المشي الهوائي المقسم (15 دقيقة)', durationMin: 20,
+              exercises: [
+                {
+                  name: 'المشي المنزلي أو المستوي (3 جولات × 5 دقائق)',
+                  svg: 'walking',
+                  muscles: 'حرق الدهون وتحسين التحمل القلبي',
+                  workSec: 300, restSec: 60, reps: '3 جولات × 5 دقائق',
+                  steps: ['راحة دقيقة بين كل 5 دقائق لفحص الكعب والنبض والتنفس.'],
+                  alt: 'جولتان × 5 دقائق فقط.'
+                }
+              ]
+            },
+            {
+              id: 'p4_s3', day: 'الحصة 3', title: 'تثبيت الجذع والتنفس العميق', durationMin: 18,
+              exercises: [
+                {
+                  name: 'تمرين الطائر المعدّل',
+                  svg: 'bird_dog',
+                  muscles: 'استقرار العمود الفقري',
+                  workSec: 50, restSec: 30, reps: '8 لكل جانب',
+                  steps: ['حافظ على استقامة الرقبة والنظر للأسفل.'],
+                  alt: 'سحب الكعب بالاستلقاء.'
+                },
+                {
+                  name: 'التنفس الحجابي للاستشفاء',
+                  svg: 'breathing',
+                  muscles: 'تهدئة النبض واسترخاء العضلات',
+                  workSec: 60, restSec: 15, reps: 'دقيقة كاملة',
+                  steps: ['شهيق بطيء وزفير طويل.'],
+                  alt: 'التنفيذ جالساً.'
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 5,
+          title: 'المرحلة 5: الوصول إلى 80 كغ',
+          goal: 'تجاوز عتبة الـ 80 كغ بأمان مع المحافظة على الكتلة العضلية',
+          targetWeightNote: 'الهدف الأول: 80 كغ',
+          sessions: [
+            {
+              id: 'p5_s1', day: 'الحصة 1', title: 'دورة القوة المتكاملة المحايدة', durationMin: 22,
+              exercises: [
+                { name: 'الوقوف والجلوس المتحكم', svg: 'sit_to_stand', muscles: 'الساقان والأرداف', workSec: 50, restSec: 30, reps: '12–15 تكراراً', steps: ['حركة بطيئة ومنتظمة بدون ألم كعب.'], alt: '10 تكرارات.' },
+                { name: 'دفع الحائط البطيء', svg: 'wall_pushup', muscles: 'الجزء العلوي', workSec: 50, restSec: 30, reps: '15 تكراراً', steps: ['رقبة محايدة وبطن مشدود بلطف.'], alt: '10 تكرارات.' },
+                { name: 'جسر الأرداف', svg: 'glute_bridge', muscles: 'السلسلة الخلفية', workSec: 50, restSec: 30, reps: '15 تكراراً', steps: ['رفع متوازن بدون ضغط على العنق.'], alt: '10 تكرارات.' }
+              ]
+            },
+            {
+              id: 'p5_s2', day: 'الحصة 2', title: 'استقرار الظهر + مشي مقسم', durationMin: 22,
+              exercises: [
+                { name: 'تمرين الطائر المعدّل', svg: 'bird_dog', muscles: 'دعم العمود الفقري', workSec: 50, restSec: 30, reps: '10 لكل ساق', steps: ['ظهر مستوٍ وتنفس مستمر.'], alt: 'إمالة الحوض بالاستلقاء.' },
+                { name: 'مشي متواصل أو مقسم (15–18 دقيقة)', svg: 'walking', muscles: 'حرق الدهون والتحمل', workSec: 360, restSec: 60, reps: '3 جولات × 6 دقائق', steps: ['وتيرة مريحة ومستقرة.'], alt: 'جولتان × 5 دقائق.' }
+              ]
+            },
+            {
+              id: 'p5_s3', day: 'الحصة 3', title: 'مراجعة محطة 80 كغ والاستشفاء', durationMin: 18,
+              exercises: [
+                { name: 'انزلاق الكعب + تنفس حجابي', svg: 'heel_slide', muscles: 'مرونة آمنة واستشفاء', workSec: 45, restSec: 20, reps: '10 لكل ساق', steps: ['حركة سلسة دون ألم.'], alt: 'تنفس حجابي فقط.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 6,
+          title: 'المرحلة 6: الوصول إلى 75–77 كغ',
+          goal: 'المرحلة النهائية لخفض الدهون المتبقية مع حماية العضلات والمفاصل',
+          targetWeightNote: 'الهدف النهائي: 75–77 كغ',
+          sessions: [
+            {
+              id: 'p6_s1', day: 'الحصة 1', title: 'صيانة القوة الوظيفية الشاملة', durationMin: 24,
+              exercises: [
+                { name: 'الوقوف والجلوس المتحكم', svg: 'sit_to_stand', muscles: 'الفخذان والأرداف', workSec: 55, restSec: 30, reps: '15 تكراراً', steps: ['تركيز على الثبات والاتزان.'], alt: '10 تكرارات.' },
+                { name: 'دفع الحائط / الطاولة', svg: 'wall_pushup', muscles: 'الصدر والكتفان', workSec: 50, restSec: 30, reps: '15 تكراراً', steps: ['رقبة مستقيمة تماماً.'], alt: '10 تكرارات.' },
+                { name: 'تمرين الطائر المعدّل', svg: 'bird_dog', muscles: 'الظهر والجذع', workSec: 50, restSec: 30, reps: '10 لكل جانب', steps: ['دون التواء الحوض.'], alt: 'جسر أرداف منخفض.' }
+              ]
+            },
+            {
+              id: 'p6_s2', day: 'الحصة 2', title: 'تحمل هوائي لطيف (20 دقيقة مقسمة)', durationMin: 22,
+              exercises: [
+                { name: 'مشي متوازن مقسم', svg: 'walking', muscles: 'القلب وحرق الدهون', workSec: 400, restSec: 60, reps: '3 جولات × 6.5 دقيقة', steps: ['التوقف فوراً عند أي تعب غير طبيعي أو ألم كعب.'], alt: 'جولتان × 5 دقائق.' }
+              ]
+            },
+            {
+              id: 'p6_s3', day: 'الحصة 3', title: 'توازن الحوض والاستشفاء', durationMin: 18,
+              exercises: [
+                { name: 'جسر الأرداف + تنفس حجابي', svg: 'glute_bridge', muscles: 'استقرار الحوض والعمود الفقري', workSec: 50, restSec: 25, reps: '12 تكراراً', steps: ['أداء هادئ ومتقن.'], alt: 'تنفس حجابي فقط.' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 7,
+          title: 'المرحلة 7: تثبيت الوزن والمحافظة على النتائج',
+          goal: 'نظام حياة مستدام للحفاظ على 75–77 كغ وصحة الظهر والمفاصل',
+          targetWeightNote: 'التثبيت طويل المدى',
+          sessions: [
+            {
+              id: 'p7_s1', day: 'حصة التثبيت 1', title: 'روتين القوة الوقائي الأسبوعي', durationMin: 20,
+              exercises: [
+                { name: 'جسر الأرداف + الوقوف من الكرسي', svg: 'glute_bridge', muscles: 'العضلات الداعمة للحوض والساقين', workSec: 50, restSec: 30, reps: '12–15 تكراراً', steps: ['يحافظ على قوة العضلات الداعمة للعمود الفقري.'], alt: '8 تكرارات.' },
+                { name: 'دفع الحائط المحايد', svg: 'wall_pushup', muscles: 'الجزء العلوي والقوام', workSec: 50, restSec: 30, reps: '12–15 تكراراً', steps: ['يحسن استقامة الكتفين والرقبة.'], alt: '8 تكرارات.' }
+              ]
+            },
+            {
+              id: 'p7_s2', day: 'حصة التثبيت 2', title: 'المشي الصحي والاسترخاء التنفسي', durationMin: 20,
+              exercises: [
+                { name: 'المشي اليومي الآمن', svg: 'walking', muscles: 'اللياقة الدائمة وتثبيت الوزن', workSec: 360, restSec: 60, reps: 'جولتان إلى 3 جولات', steps: ['اجعله عادة لطيفة يومية حسب تحمل قدمك وظهرك.'], alt: '10 دقائق هادئة.' },
+                { name: 'التنفس الحجابي', svg: 'breathing', muscles: 'الاستشفاء وتهدئة القولون', workSec: 60, restSec: 15, reps: 'دقيقة كاملة', steps: ['يساعد في تخفيف التوتر وأعراض القولون العصبي.'], alt: 'جالساً.' }
+              ]
+            },
+            {
+              id: 'p7_s3', day: 'حصة التثبيت 3', title: 'فحص التوازن الشهري', durationMin: 15,
+              exercises: [
+                { name: 'تمرين الطائر المعدّل + إمالة الحوض', svg: 'bird_dog', muscles: 'الوقاية طويلة المدى للظهر', workSec: 45, restSec: 25, reps: '8 لكل جانب', steps: ['تأكد دائماً من غياب الألم الممتد.'], alt: 'إمالة الحوض فقط.' }
+              ]
+            }
+          ]
+        }
+      ];
+
+      function getTotalSessionsCount() {
+        return PHASES.reduce((acc, p) => acc + p.sessions.length, 0);
+      }
+
+      /* ===================== AUDIO BEEP (WEB AUDIO API) ===================== */
+      let audioCtx = null;
+      function playBeep(freq = 660, duration = 0.18) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) { /* audio blocked */ }
+      }
+
+      /* ===================== TOAST & MODAL HELPERS ===================== */
+      function showToast(msg, type = 'success') {
+        const box = document.getElementById('toast-box');
+        const el = document.createElement('div');
+        const colors = {
+          success: 'bg-teal-800 text-white border-teal-700',
+          warning: 'bg-amber-600 text-white border-amber-500',
+          danger: 'bg-red-700 text-white border-red-600',
+          info: 'bg-slate-800 text-white border-slate-700'
+        };
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-bold flex items-center justify-between gap-2 transition-all ${colors[type] || colors.info}`;
+        el.innerHTML = `<span>${msg}</span>`;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 250);
+        }, 3800);
+      }
+
+      function openModal(title, bodyHtml, footerHtml = '') {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = bodyHtml;
+        document.getElementById('modal-footer').innerHTML = footerHtml || '<button type="button" id="modal-ok-btn" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">إغلاق</button>';
+        document.getElementById('app-modal').classList.remove('hidden');
+        const okBtn = document.getElementById('modal-ok-btn');
+        if (okBtn) okBtn.addEventListener('click', closeModal);
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeModal() {
+        document.getElementById('app-modal').classList.add('hidden');
+      }
+
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('app-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'app-modal') closeModal();
+      });
+
+      /* ===================== CORE NAVIGATION ===================== */
+      function switchTab(tabId) {
+        activeTab = tabId;
+        document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+        const target = document.getElementById('view-' + tabId);
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const on = btn.dataset.tab === tabId;
+          btn.className = on
+            ? 'nav-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-teal-800 shadow-xs'
+            : 'nav-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+        });
+
+        document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+          const on = btn.dataset.tab === tabId;
+          btn.className = on
+            ? 'mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-extrabold text-teal-700 bg-teal-50'
+            : 'mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold text-slate-500';
+        });
+
+        if (tabId === 'tracking') {
+          setTimeout(renderCharts, 50);
+        }
+        if (tabId === 'coach') {
+          renderCoachReport();
+        renderGeminiStatus();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      /* ===================== MEDICAL STATUS STRIP ===================== */
+      function renderMedicalStrip() {
+        const container = document.getElementById('medical-status-strip');
+        const latestLog = state.logs[state.logs.length - 1];
+        if (latestLog && latestLog.redFlag) {
+          container.innerHTML = `
+            <div class="bg-red-700 text-white rounded-2xl p-3.5 shadow-sm flex items-start gap-3">
+              <i data-lucide="siren" class="w-5 h-5 shrink-0 mt-0.5"></i>
+              <div class="text-xs leading-relaxed">
+                <strong>تنبيه طبي عاجل:</strong> سجّلت أعراضاً عصبية تحذيرية (ضعف جديد / اختلال توازن أو مشي / مشاكل تحكم في البول أو البراز). <strong>أوقف جميع التمارين فوراً وتوجه لتقييم طبي عاجل.</strong>
+              </div>
+            </div>`;
+        } else if (!state.medical.clearedByDoctor) {
+          container.innerHTML = `
+            <div class="bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs font-bold">
+                <i data-lucide="lock" class="w-4 h-4 text-amber-700 shrink-0"></i>
+                <span>وضع السلامة الطبية مُفعّل: التمارين مقفلة حتى تأكيد موافقة الطبيب المختص في المرحلة 0.</span>
+              </div>
+              <button type="button" id="btn-strip-go-p0" class="px-3 py-1 rounded-lg bg-amber-700 text-white text-[11px] font-bold hover:bg-amber-800 transition">افتح المرحلة 0</button>
+            </div>`;
+          const b = document.getElementById('btn-strip-go-p0');
+          if (b) b.addEventListener('click', () => { state.progress.selectedPhase = 0; switchTab('training'); renderTraining(); });
+        } else {
+          container.innerHTML = `
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-700"></i> الموافقة الطبية مسجّلة (${state.medical.clearedDate || 'مفعّلة'}) — تبقى القيود الآمنة للعمود الفقري مفعّلة دائماً.</span>
+            </div>`;
+        }
+      }
+
+      /* ===================== RENDER DASHBOARD ===================== */
+      function getLatestWeight() {
+        return state.logs.length ? Number(state.logs[state.logs.length - 1].weight) : state.profile.startWeight;
+      }
+
+      function getDaysSinceStart() {
+        const s = new Date(state.startDate);
+        const now = new Date();
+        const diff = Math.floor((now - s) / (1000 * 60 * 60 * 24));
+        return Math.max(1, diff + 1);
+      }
+
+      function getTodayKey() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function computeTodayCalories() {
+        const key = getTodayKey();
+        const done = state.nutrition.completedMeals[key] || {};
+        const data = getMealDayData(state.nutrition.currentDay);
+        return data.meals.reduce((sum, m) => sum + (done[m.key] ? m.cal : 0), 0);
+      }
+
+      function renderDashboard() {
+        const curW = getLatestWeight();
+        const startW = state.profile.startWeight;
+        const target1 = state.profile.targetFirst;
+        const targetFinal = state.profile.targetFinal;
+        const bmi = (curW / Math.pow(state.profile.heightCm / 100, 2)).toFixed(1);
+        const rem1 = Math.max(0, curW - target1).toFixed(1);
+        const remFinal = Math.max(0, curW - targetFinal).toFixed(1);
+        const totalToLose = Math.max(0.1, startW - targetFinal);
+        const lost = Math.max(0, startW - curW);
+        const pct = Math.min(100, Math.round((lost / totalToLose) * 100));
+
+        const weeksMin = Math.max(1, Math.ceil(Number(remFinal) / 0.5));
+        const weeksMax = Math.max(2, Math.ceil(Number(remFinal) / 0.35));
+
+        document.getElementById('dash-current-weight').textContent = curW.toFixed(1);
+        document.getElementById('dash-bmi').textContent = bmi;
+        document.getElementById('dash-rem-first').textContent = rem1;
+        document.getElementById('dash-rem-final').textContent = remFinal;
+        document.getElementById('dash-progress-pct').textContent = pct;
+        document.getElementById('dash-progress-bar').style.width = Math.max(3, pct) + '%';
+        document.getElementById('dash-days-count').textContent = getDaysSinceStart();
+        document.getElementById('dash-eta-text').textContent = Number(remFinal) <= 0
+          ? 'وصلت إلى الهدف النهائي!'
+          : `المدة المتوقعة: ${weeksMin}–${weeksMax} أسبوعاً`;
+
+        const curPhaseObj = PHASES[state.progress.unlockedPhase] || PHASES[0];
+        document.getElementById('dash-phase-badge').textContent = curPhaseObj.title;
+
+        // Water reset on new day
+        const today = getTodayKey();
+        if (state.nutrition.waterDate !== today) {
+          state.nutrition.waterDate = today;
+          state.nutrition.waterCups = 0;
+          saveState();
+        }
+        document.getElementById('dash-water-cups').textContent = state.nutrition.waterCups;
+        document.getElementById('dash-cal-consumed').textContent = computeTodayCalories();
+
+        const latestLog = state.logs[state.logs.length - 1];
+        document.getElementById('dash-walk-mins').textContent = latestLog ? latestLog.walk : 0;
+        document.getElementById('dash-sessions-done').textContent = state.progress.completedSessions.length;
+        document.getElementById('dash-sessions-total').textContent = getTotalSessionsCount();
+        document.getElementById('dash-rest-days').textContent = state.progress.restDays.length;
+
+        // Next session info
+        const lockTag = document.getElementById('dash-next-lock-tag');
+        const nextTitle = document.getElementById('dash-next-title');
+        const nextDesc = document.getElementById('dash-next-desc');
+
+        if (!state.medical.clearedByDoctor) {
+          lockTag.textContent = 'مقفلة — بانتظار موافقة الطبيب';
+          lockTag.className = 'text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg';
+          nextTitle.textContent = 'المرحلة 0: استكمال التقييم الطبي المباشر';
+          nextDesc.textContent = 'افتح المرحلة 0 لمراجعة قائمة الفحوصات المطلوبة (العمود الفقري العنقي/القطني، القلب وفقر الدم، الكعب) وتأكيد موافقة الطبيب.';
+        } else {
+          const nextSess = findNextUnlockedSession();
+          if (nextSess) {
+            lockTag.textContent = `جاهزة للتنفيذ • ${nextSess.session.durationMin} د`;
+            lockTag.className = 'text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg';
+            nextTitle.textContent = `${nextSess.phase.title.split(':')[0]} — ${nextSess.session.day}: ${nextSess.session.title}`;
+            nextDesc.textContent = `تحتوي على ${nextSess.session.exercises.length} تمارين آمنة ومعتمدة لحالتك مع صور البداية والنهاية ومؤقت تفاعلي.`;
+          } else {
+            lockTag.textContent = 'البرنامج مكتمل';
+            lockTag.className = 'text-xs font-bold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg';
+            nextTitle.textContent = 'أتممت جميع المراحل حتى التثبيت!';
+            nextDesc.textContent = 'يمكنك إعادة أي حصة من المرحلة 7 للحفاظ على الوزن واللياقة بأمان.';
+          }
+        }
+      }
+
+      function findNextUnlockedSession() {
+        for (const p of PHASES) {
+          if (p.id === 0 || p.id > state.progress.unlockedPhase) continue;
+          for (const s of p.sessions) {
+            if (!state.progress.completedSessions.includes(s.id)) {
+              return { phase: p, session: s };
+            }
+          }
+        }
+        return null;
+      }
+
+      document.getElementById('btn-add-water').addEventListener('click', () => {
+        state.nutrition.waterCups = Math.min(16, state.nutrition.waterCups + 1);
+        saveState();
+        renderDashboard();
+        showToast(`أحسنت! شربت ${state.nutrition.waterCups} من 10 أكواب ماء اليوم.`, 'info');
+      });
+
+      document.getElementById('btn-go-next-session').addEventListener('click', () => {
+        state.progress.selectedPhase = state.progress.unlockedPhase;
+        switchTab('training');
+        renderTraining();
+      });
+
+      document.getElementById('btn-rest-day').addEventListener('click', () => {
+        const today = getTodayKey();
+        if (!state.progress.restDays.includes(today)) {
+          state.progress.restDays.push(today);
+          saveState();
+          renderDashboard();
+          showToast('تم تسجيل يوم راحة / استشفاء اليوم بدون أي عقوبة أو خصم في تقدمك. سلامتك أولاً.', 'success');
+        } else {
+          showToast('تم تسجيل اليوم بالفعل كيوم راحة محفوظ.', 'info');
+        }
+      });
+
+      document.getElementById('btn-open-full-analysis').addEventListener('click', () => {
+        openModal('التحليل العلمي الشامل لحالتك الصحية والغذائية والمادية', `
+          <div class="space-y-3">
+            <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+              <h4 class="font-extrabold text-red-900 mb-1">1. المخاطر الطبية التي تفرض التقييم قبل التدريب</h4>
+              <ul class="list-disc pr-4 space-y-1 text-red-950">
+                <li><strong>العمود الفقري العنقي (C3-C4 و C5-C6 + تضيق 8.5 مم + ملامسة الحبل الشوكي):</strong> تضيق القناة الشوكية العنقية بهذا القدر يجعل أي حركة عنيفة للرقبة أو تحميل فوق الرأس خطراً حقيقياً على الحبل الشوكي.</li>
+                <li><strong>العمود الفقري القطني والظهري الجديد:</strong> بروز L4-L5 مع ألم ينزل خلف الرجلين وألم جديد أعلى القطنية بـ 20 سم يستدعي فحصاً سريرياً قبل أي تمرين للظهر.</li>
+                <li><strong>ألم الكعب أثناء المشي:</strong> قد يرتبط بالتهاب اللفافة الأخمصية أو امتداد عصبي؛ يمنع القفز والجري والمشي الطويل المتواصل.</li>
+                <li><strong>الخفقان والدوخة وفقر الدم السابق وهبوط الضغط الانتصابي:</strong> التعب عند صعود السلالم قد يرتبط بعودة فقر الدم أو سبب قلبي/وعائي يجب استبعاده قبل رفع المجهود.</li>
+              </ul>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+              <h4 class="font-extrabold text-amber-900 mb-1">2. التقييم الغذائي الصريح للميزانية المحدودة</h4>
+              <p class="text-amber-950">الاعتماد الأساسي على البطاطا والخضر والكسرة مع بقوليات متقطعة يحقق عجز سعرات آمن (~1850–1950 سعرة مقابل احتياج يومي مقدّر بـ ~2250 سعرة)، لكنه <strong>لا يغطي الاحتياج المثالي من البروتين وفيتامين B12 والحديد القابل للامتصاص والكالسيوم وفيتامين D</strong>. يُنصح بمناقشة هذه النواقص مع الطبيب وإجراء تحاليل CBC و Ferritin.</p>
+            </div>
+            <div class="bg-teal-50 border border-teal-200 rounded-xl p-3">
+              <h4 class="font-extrabold text-teal-900 mb-1">3. المدة الواقعية والهدف الحقيقي</h4>
+              <p class="text-teal-950">النزول الآمن بمعدل 0.35 إلى 0.5 كغ أسبوعياً يضع الوصول إلى <strong>80 كغ خلال 20–28 أسبوعاً</strong>، وإلى <strong>75–77 كغ خلال 28–40 أسبوعاً</strong>، مع حماية العضلات ومنع تفاقم الدوخة وفقر الدم. إنقاص الوزن يخفف العبء الميكانيكي لكنه لا يُعالج الانزلاق الغضروفي أو تضيق القناة.</p>
+            </div>
+          </div>
+        `);
+      });
+
+      /* ===================== RENDER NUTRITION ===================== */
+      function renderNutrition() {
+        const dayData = getMealDayData(state.nutrition.currentDay);
+        document.getElementById('meal-day-label').textContent = `اليوم ${dayData.day} (الأسبوع ${dayData.cycle})`;
+
+        const btnBasic = document.getElementById('btn-budget-basic');
+        const btnLeg = document.getElementById('btn-budget-legumes');
+        btnBasic.className = state.nutrition.budgetMode === 'basic'
+          ? 'budget-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-teal-700 text-white border-teal-700'
+          : 'budget-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-300';
+        btnLeg.className = state.nutrition.budgetMode === 'legumes'
+          ? 'budget-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-teal-700 text-white border-teal-700'
+          : 'budget-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-300';
+
+        document.getElementById('toggle-gi-gentle').checked = state.nutrition.giGentle;
+
+        const totalCal = dayData.meals.reduce((s, m) => s + m.cal, 0);
+        document.getElementById('meal-day-summary-cal').textContent = `~${totalCal} سعرة • الماء: ${dayData.water}`;
+
+        const todayKey = getTodayKey();
+        const doneMap = state.nutrition.completedMeals[todayKey] || {};
+
+        const container = document.getElementById('meals-container');
+        container.innerHTML = dayData.meals.map(m => {
+          const checked = !!doneMap[m.key];
+          return `
+            <div class="bg-white rounded-2xl p-4 border ${checked ? 'border-emerald-400 bg-emerald-50/30' : 'border-slate-200'} shadow-xs transition">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-xl ${checked ? 'bg-emerald-600 text-white' : 'bg-teal-50 text-teal-700'} flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="${m.icon}" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-[11px] font-extrabold text-teal-700">${m.label}</span>
+                      <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">~${m.cal} سعرة</span>
+                    </div>
+                    <h3 class="text-sm font-extrabold text-slate-900 mt-1">${m.name}</h3>
+                    <p class="text-xs text-slate-700 mt-1"><strong>الكميات:</strong> ${m.qty}</p>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed"><strong>التحضير:</strong> ${m.prep}</p>
+                  </div>
+                </div>
+                <button type="button" data-meal-key="${m.key}" class="meal-check-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${checked ? 'bg-emerald-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                  ${checked ? 'تم ✓' : 'تأكيد'}
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('.meal-check-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.mealKey;
+            const tk = getTodayKey();
+            if (!state.nutrition.completedMeals[tk]) state.nutrition.completedMeals[tk] = {};
+            state.nutrition.completedMeals[tk][k] = !state.nutrition.completedMeals[tk][k];
+            saveState();
+            renderNutrition();
+            renderDashboard();
+          });
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      document.getElementById('btn-prev-meal-day').addEventListener('click', () => {
+        state.nutrition.currentDay = Math.max(1, state.nutrition.currentDay - 1);
+        saveState();
+        renderNutrition();
+      });
+      document.getElementById('btn-next-meal-day').addEventListener('click', () => {
+        state.nutrition.currentDay = Math.min(280, state.nutrition.currentDay + 1);
+        saveState();
+        renderNutrition();
+      });
+      document.getElementById('btn-budget-basic').addEventListener('click', () => {
+        state.nutrition.budgetMode = 'basic';
+        saveState();
+        renderNutrition();
+        renderDashboard();
+      });
+      document.getElementById('btn-budget-legumes').addEventListener('click', () => {
+        state.nutrition.budgetMode = 'legumes';
+        saveState();
+        renderNutrition();
+        renderDashboard();
+      });
+      document.getElementById('toggle-gi-gentle').addEventListener('change', (e) => {
+        state.nutrition.giGentle = e.target.checked;
+        saveState();
+        renderNutrition();
+      });
+
+      /* ===================== RENDER TRAINING, PHASES & LOCKS ===================== */
+      function isPhaseUnlocked(phaseId) {
+        return phaseId <= state.progress.unlockedPhase;
+      }
+
+      function isSessionUnlocked(phaseId, sessionIdx) {
+        if (!state.medical.clearedByDoctor) return false;
+        if (!isPhaseUnlocked(phaseId)) return false;
+        if (sessionIdx === 0) return true;
+        const prevSession = PHASES[phaseId].sessions[sessionIdx - 1];
+        return state.progress.completedSessions.includes(prevSession.id);
+      }
+
+      function renderTraining() {
+        // Phase 0 Gate Banner
+        const gateEl = document.getElementById('phase0-gate-container');
+        if (!state.medical.clearedByDoctor) {
+          gateEl.innerHTML = `
+            <div class="bg-white rounded-2xl p-5 border-2 border-amber-400 shadow-xs space-y-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                  <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h2 class="text-base font-extrabold text-slate-900">المرحلة 0: بوابة السلامة والموافقة الطبية الإلزامية</h2>
+                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                    بسبب تضيق القناة الشوكية العنقية (8.5 مم) وملامسة الحبل الشوكي، والألم الممتد للرجلين، والألم الظهري الجديد، وألم الكعب، والخفقان والدوخة: <strong>تبقى جميع الحصص الرياضية مقفلة حتى تؤكد حصولك على تقييم وموافقة الطبيب المختص.</strong>
+                  </p>
+                </div>
+              </div>
+
+              <div class="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-950">
+                <strong>التمارين الممنوعة نهائياً في هذا التطبيق:</strong> رفع الأوزان الثقيلة، القرفصاء المحملة، الرفعة الميتة، القفز والجري، التواء العمود الفقري بعنف، الانحناء العميق للأمام، الضغط فوق الرأس، وتحريك الرقبة بالقوة.
+              </div>
+
+              <div class="space-y-2 pt-1">
+                <div class="text-xs font-extrabold text-slate-800">قائمة التقييم الطبي المطلوب قبل فتح المرحلة 1:</div>
+                <label class="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl cursor-pointer">
+                  <input type="checkbox" data-med-check="neuroSpine" ${state.medical.checks.neuroSpine ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-teal-700" />
+                  <span><strong>1. تقييم طبيب أعصاب / عظام للعمود الفقري:</strong> فحص الحالة العنقية (C3-C6، 8.5 مم) والقطنية (L4-L5) والألم الظهري الجديد والممتد للرجلين، والموافقة على التمارين المنزلية المحايدة.</span>
+                </label>
+                <label class="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl cursor-pointer">
+                  <input type="checkbox" data-med-check="cardioAnemia" ${state.medical.checks.cardioAnemia ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-teal-700" />
+                  <span><strong>2. تقييم القلب وضغط الدم وفقر الدم:</strong> فحص سبب الخفقان والتعب عند صعود السلالم والدوخة، وتحليل الدم (CBC و Ferritin).</span>
+                </label>
+                <label class="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl cursor-pointer">
+                  <input type="checkbox" data-med-check="footHeel" ${state.medical.checks.footHeel ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-teal-700" />
+                  <span><strong>3. فحص ألم الكعب وأسفل القدم:</strong> التأكد من سبب الألم أثناء المشي ومناسبة المشي المقسّم القصير.</span>
+                </label>
+                <label class="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl cursor-pointer">
+                  <input type="checkbox" data-med-check="giNutrition" ${state.medical.checks.giNutrition ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-teal-700" />
+                  <span><strong>4. مناقشة النواقص الغذائية:</strong> مراجعة نقص B12 والحديد والبروتين ضمن ميزانيتي المحدودة مع الطبيب.</span>
+                </label>
+              </div>
+
+              <button type="button" id="btn-confirm-medical-clearance" class="w-full py-2.5 rounded-xl text-xs font-extrabold transition ${allMedChecksDone() ? 'bg-teal-700 hover:bg-teal-800 text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                تأكيد حصولي على موافقة الطبيب وفتح المرحلة 1
+              </button>
+            </div>`;
+
+          gateEl.querySelectorAll('[data-med-check]').forEach(chk => {
+            chk.addEventListener('change', (e) => {
+              state.medical.checks[e.target.dataset.medCheck] = e.target.checked;
+              saveState();
+              renderTraining();
+            });
+          });
+
+          const btnClear = document.getElementById('btn-confirm-medical-clearance');
+          if (btnClear) {
+            btnClear.addEventListener('click', () => {
+              if (!allMedChecksDone()) {
+                showToast('يجب استكمال وتأكيد جميع نقاط التقييم الطبي الأربعة أولاً قبل فتح التدريب.', 'warning');
+                return;
+              }
+              state.medical.clearedByDoctor = true;
+              state.medical.clearedDate = getTodayKey();
+              state.progress.unlockedPhase = Math.max(1, state.progress.unlockedPhase);
+              state.progress.selectedPhase = 1;
+              saveState();
+              playBeep(880, 0.25);
+              showToast('تم تفعيل الموافقة الطبية بنجاح وفتح المرحلة 1! التزم دائماً بحدود الألم المريحة.', 'success');
+              renderAll();
+            });
+          }
+        } else {
+          gateEl.innerHTML = '';
+        }
+
+        // Phases Grid
+        document.getElementById('phases-unlocked-badge').textContent = `المفتوح حتى: المرحلة ${state.progress.unlockedPhase}`;
+        const listEl = document.getElementById('phases-list');
+        listEl.innerHTML = PHASES.map(p => {
+          const unlocked = isPhaseUnlocked(p.id);
+          const selected = state.progress.selectedPhase === p.id;
+          const doneCount = p.sessions.filter(s => state.progress.completedSessions.includes(s.id)).length;
+          const allDone = p.id === 0 ? state.medical.clearedByDoctor : (p.sessions.length > 0 && doneCount === p.sessions.length);
+
+          return `
+            <button type="button" data-phase-id="${p.id}" class="phase-card text-right p-3 rounded-xl border transition ${
+              selected ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-600' :
+              unlocked ? 'border-slate-200 bg-white hover:border-teal-300' :
+              'border-slate-200 bg-slate-100/80 opacity-75'
+            }">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-[11px] font-extrabold ${unlocked ? 'text-teal-800' : 'text-slate-500'}">المرحلة ${p.id}</span>
+                ${allDone
+                  ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>'
+                  : unlocked
+                    ? '<i data-lucide="unlock" class="w-4 h-4 text-teal-600"></i>'
+                    : '<i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>'}
+              </div>
+              <div class="text-xs font-extrabold text-slate-900 line-clamp-2">${p.title.split(':')[1] || p.title}</div>
+              <div class="text-[10px] text-slate-500 mt-1">${p.id === 0 ? (state.medical.clearedByDoctor ? 'مكتملة ✓' : 'مطلوبة أولاً') : `${doneCount} / ${p.sessions.length} حصص`}</div>
+            </button>`;
+        }).join('');
+
+        listEl.querySelectorAll('.phase-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const pid = Number(card.dataset.phaseId);
+            if (!isPhaseUnlocked(pid)) {
+              showToast(`المرحلة ${pid} مقفلة! أكمل جميع حصص المرحلة ${pid - 1} أولاً لفتحها تلقائياً.`, 'warning');
+              return;
+            }
+            state.progress.selectedPhase = pid;
+            saveState();
+            renderTraining();
+          });
+        });
+
+        // Selected Phase Sessions Panel
+        const selPhase = PHASES[state.progress.selectedPhase] || PHASES[0];
+        const panel = document.getElementById('phase-sessions-panel');
+        if (selPhase.id === 0) {
+          panel.innerHTML = `
+            <h3 class="text-sm font-extrabold text-slate-900">${selPhase.title}</h3>
+            <p class="text-xs text-slate-600">${selPhase.goal}</p>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+              ${state.medical.clearedByDoctor
+                ? 'تم اجتياز المرحلة 0 بنجاح بتاريخ ' + (state.medical.clearedDate || '') + '. يمكنك الانتقال إلى المرحلة 1 أو المراحل المفتوحة لبدء التمارين الآمنة.'
+                : 'أكمل قائمة التقييم الطبي في البطاقة أعلاه لفتح المرحلة 1 والبدء بالتدريب المنزلي التدريجي.'}
+            </div>`;
+        } else {
+          panel.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">${selPhase.title}</h3>
+                <p class="text-xs text-slate-500 mt-0.5">${selPhase.goal} • ${selPhase.targetWeightNote}</p>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              ${selPhase.sessions.map((s, idx) => {
+                const done = state.progress.completedSessions.includes(s.id);
+                const unlocked = isSessionUnlocked(selPhase.id, idx);
+                return `
+                  <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border ${done ? 'border-emerald-300 bg-emerald-50/40' : unlocked ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-50 opacity-75'}">
+                    <div class="flex items-center gap-3">
+                      <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${done ? 'bg-emerald-600 text-white' : unlocked ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-500'}">
+                        <i data-lucide="${done ? 'check' : unlocked ? 'play' : 'lock'}" class="w-4 h-4"></i>
+                      </div>
+                      <div>
+                        <div class="text-xs font-extrabold text-slate-900">${s.day}: ${s.title}</div>
+                        <div class="text-[11px] text-slate-500">${s.exercises.length} تمارين آمنة • ~${s.durationMin} دقيقة</div>
+                      </div>
+                    </div>
+                    <button type="button" data-start-session="${s.id}" data-phase-num="${selPhase.id}" data-sess-idx="${idx}" class="start-session-btn px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                      done ? 'bg-white border border-emerald-400 text-emerald-800 hover:bg-emerald-50' :
+                      unlocked ? 'bg-teal-700 hover:bg-teal-800 text-white' :
+                      'bg-slate-200 text-slate-500 cursor-not-allowed'
+                    }">
+                      ${done ? 'إعادة الحصة' : unlocked ? 'بدء الحصة' : 'مقفلة'}
+                    </button>
+                  </div>`;
+              }).join('')}
+            </div>`;
+
+          panel.querySelectorAll('.start-session-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const pNum = Number(btn.dataset.phaseNum);
+              const sIdx = Number(btn.dataset.sessIdx);
+              if (!isSessionUnlocked(pNum, sIdx)) {
+                showToast('أكمل الحصة السابقة أولاً لفتح هذه الحصة تلقائياً.', 'warning');
+                return;
+              }
+              openWorkoutPlayer(pNum, sIdx);
+            });
+          });
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function allMedChecksDone() {
+        const c = state.medical.checks;
+        return c.neuroSpine && c.cardioAnemia && c.footHeel && c.giNutrition;
+      }
+
+      /* ===================== INTERACTIVE WORKOUT PLAYER & TIMER ===================== */
+      let playerState = {
+        active: false,
+        phaseId: null,
+        sessionIdx: null,
+        exIdx: 0,
+        mode: 'work', // 'work' | 'rest'
+        remainingSec: 0,
+        running: false,
+        intervalId: null,
+        completedExercises: []
+      };
+
+      function clearPlayerTimer() {
+        if (playerState.intervalId) {
+          clearInterval(playerState.intervalId);
+          playerState.intervalId = null;
+        }
+        playerState.running = false;
+      }
+
+      function openWorkoutPlayer(phaseId, sessionIdx) {
+        clearPlayerTimer();
+        const sess = PHASES[phaseId].sessions[sessionIdx];
+        playerState = {
+          active: true,
+          phaseId,
+          sessionIdx,
+          exIdx: 0,
+          mode: 'work',
+          remainingSec: sess.exercises[0].workSec,
+          running: false,
+          intervalId: null,
+          completedExercises: sess.exercises.map(() => false)
+        };
+        renderWorkoutPlayer();
+        const el = document.getElementById('workout-player-panel');
+        el.classList.remove('hidden');
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function formatSec(s) {
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+      }
+
+      function renderWorkoutPlayer() {
+        const panel = document.getElementById('workout-player-panel');
+        if (!playerState.active) {
+          panel.classList.add('hidden');
+          return;
+        }
+        const sess = PHASES[playerState.phaseId].sessions[playerState.sessionIdx];
+        const ex = sess.exercises[playerState.exIdx];
+        const doneCount = playerState.completedExercises.filter(Boolean).length;
+        const pct = Math.round((doneCount / sess.exercises.length) * 100);
+        const allExDone = doneCount === sess.exercises.length;
+
+        panel.innerHTML = `
+          <div class="bg-teal-800 text-white p-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] text-teal-200 font-bold">${PHASES[playerState.phaseId].title} • ${sess.day}</div>
+              <h3 class="text-sm sm:text-base font-extrabold">${sess.title}</h3>
+            </div>
+            <button type="button" id="btn-close-player" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">إغلاق</button>
+          </div>
+
+          <!-- Session Progress -->
+          <div class="px-4 pt-3">
+            <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+              <span>التمرين ${playerState.exIdx + 1} من ${sess.exercises.length}</span>
+              <span>التقدم داخل الحصة: ${pct}%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-teal-600 transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-4">
+            <!-- Exercise Title & Target -->
+            <div>
+              <h4 class="text-base font-extrabold text-slate-900">${ex.name}</h4>
+              <div class="flex flex-wrap gap-2 mt-1.5 text-[11px]">
+                <span class="bg-teal-50 text-teal-800 font-bold px-2.5 py-1 rounded-lg">العضلات: ${ex.muscles}</span>
+                <span class="bg-slate-100 text-slate-700 font-bold px-2.5 py-1 rounded-lg">التكرار/المدة: ${ex.reps}</span>
+                <span class="bg-amber-50 text-amber-800 font-bold px-2.5 py-1 rounded-lg">الراحة: ${ex.restSec} ثانية</span>
+              </div>
+            </div>
+
+            <!-- Start & End Position Visual Diagrams -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="border border-slate-200 rounded-xl p-2 bg-slate-50">
+                <div class="text-[11px] font-extrabold text-slate-600 mb-1 text-center">1. وضعية البداية</div>
+                <div class="svg-box h-32">${getExerciseSVG(ex.svg, 'start')}</div>
+              </div>
+              <div class="border border-teal-200 rounded-xl p-2 bg-teal-50/40">
+                <div class="text-[11px] font-extrabold text-teal-800 mb-1 text-center">2. وضعية نهاية الحركة</div>
+                <div class="svg-box h-32">${getExerciseSVG(ex.svg, 'end')}</div>
+              </div>
+            </div>
+
+            <!-- Interactive Timer Box -->
+            <div class="rounded-2xl p-4 border-2 ${playerState.mode === 'work' ? 'border-teal-200 bg-teal-50/50' : 'border-amber-200 bg-amber-50/60'} flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div class="text-center sm:text-right">
+                <span class="text-xs font-extrabold ${playerState.mode === 'work' ? 'text-teal-800' : 'text-amber-800'}">
+                  ${playerState.mode === 'work' ? 'مؤقت التمرين' : 'مؤقت الراحة'}
+                </span>
+                <div id="timer-display" class="text-4xl font-extrabold text-slate-900 tracking-wider font-mono mt-0.5">${formatSec(playerState.remainingSec)}</div>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" id="btn-timer-start" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">${playerState.running ? 'إيقاف مؤقت' : (playerState.remainingSec < (playerState.mode === 'work' ? ex.workSec : ex.restSec) ? 'استئناف' : 'بدء')}</button>
+                <button type="button" id="btn-timer-reset" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100">إعادة</button>
+                <button type="button" id="btn-timer-mode" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold hover:bg-amber-200">${playerState.mode === 'work' ? 'تبديل للراحة' : 'تبديل للتمرين'}</button>
+              </div>
+            </div>
+
+            <!-- Step by Step Instructions & Easy Alternative -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+                <div class="font-extrabold text-slate-800 mb-1.5">شرح التنفيذ خطوة بخطوة:</div>
+                <ol class="list-decimal pr-4 space-y-1 text-slate-700 leading-relaxed">
+                  ${ex.steps.map(st => `<li>${st}</li>`).join('')}
+                </ol>
+              </div>
+              <div class="bg-sky-50/70 rounded-xl p-3 border border-sky-200 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-sky-900 mb-1">بديل أسهل عند الحاجة:</div>
+                  <p class="text-sky-950 leading-relaxed">${ex.alt}</p>
+                </div>
+                <button type="button" id="btn-safety-stop" class="w-full py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition">
+                  توقف فوري بسبب ألم ممتد أو دوخة
+                </button>
+              </div>
+            </div>
+
+            <!-- Exercise Navigation & Confirm Completion -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
+              <div class="flex gap-2">
+                <button type="button" id="btn-prev-ex" ${playerState.exIdx === 0 ? 'disabled' : ''} class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold disabled:opacity-40">التمرين السابق</button>
+                <button type="button" id="btn-mark-ex-done" class="px-3.5 py-2 rounded-xl ${playerState.completedExercises[playerState.exIdx] ? 'bg-emerald-600 text-white' : 'bg-teal-100 text-teal-900 hover:bg-teal-200'} text-xs font-bold">
+                  ${playerState.completedExercises[playerState.exIdx] ? 'تم إنجاز التمرين ✓' : 'تأكيد إكمال هذا التمرين'}
+                </button>
+                <button type="button" id="btn-next-ex" ${playerState.exIdx === sess.exercises.length - 1 ? 'disabled' : ''} class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold disabled:opacity-40">التمرين التالي</button>
+              </div>
+
+              <button type="button" id="btn-complete-session" class="px-5 py-2.5 rounded-xl text-xs font-extrabold transition ${allExDone ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                إتمام الحصة وفتح التالية 🔓
+              </button>
+            </div>
+          </div>`;
+
+        // Bind Player Events
+        document.getElementById('btn-close-player').addEventListener('click', () => {
+          clearPlayerTimer();
+          playerState.active = false;
+          renderWorkoutPlayer();
+        });
+
+        document.getElementById('btn-timer-start').addEventListener('click', () => {
+          if (playerState.running) {
+            clearPlayerTimer();
+            renderWorkoutPlayer();
+          } else {
+            if (playerState.remainingSec <= 0) {
+              playerState.remainingSec = playerState.mode === 'work' ? ex.workSec : ex.restSec;
+            }
+            playerState.running = true;
+            playBeep(520, 0.12);
+            playerState.intervalId = setInterval(() => {
+              playerState.remainingSec = Math.max(0, playerState.remainingSec - 1);
+              const disp = document.getElementById('timer-display');
+              if (disp) disp.textContent = formatSec(playerState.remainingSec);
+              if (playerState.remainingSec <= 0) {
+                clearPlayerTimer();
+                playBeep(880, 0.3);
+                if (playerState.mode === 'work') {
+                  playerState.completedExercises[playerState.exIdx] = true;
+                  playerState.mode = 'rest';
+                  playerState.remainingSec = ex.restSec;
+                  showToast('أحسنت! انتهى وقت التمرين — خذ فترة الراحة الآن.', 'success');
+                } else {
+                  playerState.mode = 'work';
+                  playerState.remainingSec = ex.workSec;
+                  showToast('انتهت الراحة! يمكنك الانتقال للتمرين التالي بهدوء.', 'info');
+                }
+                renderWorkoutPlayer();
+              }
+            }, 1000);
+            renderWorkoutPlayer();
+          }
+        });
+
+        document.getElementById('btn-timer-reset').addEventListener('click', () => {
+          clearPlayerTimer();
+          playerState.remainingSec = playerState.mode === 'work' ? ex.workSec : ex.restSec;
+          renderWorkoutPlayer();
+        });
+
+        document.getElementById('btn-timer-mode').addEventListener('click', () => {
+          clearPlayerTimer();
+          playerState.mode = playerState.mode === 'work' ? 'rest' : 'work';
+          playerState.remainingSec = playerState.mode === 'work' ? ex.workSec : ex.restSec;
+          renderWorkoutPlayer();
+        });
+
+        document.getElementById('btn-prev-ex').addEventListener('click', () => {
+          if (playerState.exIdx > 0) {
+            clearPlayerTimer();
+            playerState.exIdx--;
+            playerState.mode = 'work';
+            playerState.remainingSec = sess.exercises[playerState.exIdx].workSec;
+            renderWorkoutPlayer();
+          }
+        });
+
+        document.getElementById('btn-next-ex').addEventListener('click', () => {
+          if (playerState.exIdx < sess.exercises.length - 1) {
+            clearPlayerTimer();
+            playerState.exIdx++;
+            playerState.mode = 'work';
+            playerState.remainingSec = sess.exercises[playerState.exIdx].workSec;
+            renderWorkoutPlayer();
+          }
+        });
+
+        document.getElementById('btn-mark-ex-done').addEventListener('click', () => {
+          playerState.completedExercises[playerState.exIdx] = !playerState.completedExercises[playerState.exIdx];
+          if (playerState.completedExercises[playerState.exIdx]) playBeep(740, 0.14);
+          renderWorkoutPlayer();
+        });
+
+        document.getElementById('btn-safety-stop').addEventListener('click', () => {
+          clearPlayerTimer();
+          playerState.active = false;
+          renderWorkoutPlayer();
+          openModal('تم إيقاف التمرين لحمايتك', `
+            <p class="font-bold text-red-700">قرار ممتاز بإيقاف التمرين فوراً عند ظهور ألم ممتد أو دوخة أو خفقان.</p>
+            <ul class="list-disc pr-4 space-y-1">
+              <li>اجلس أو استلقِ بوضع مريح واشرب القليل من الماء ببطء.</li>
+              <li>لا تحاول إكمال الحصة اليوم — لن يخصم النظام شيئاً من تقدمك.</li>
+              <li>إذا استمر الألم الممتد أو ظهر ضعف في الأطراف أو اضطراب في التوازن، تواصل مع الطبيب للتقييم.</li>
+            </ul>
+          `);
+        });
+
+        document.getElementById('btn-complete-session').addEventListener('click', () => {
+          if (!allExDone) {
+            showToast('لا يمكن احتساب الحصة غير المكتملة — أكد إكمال جميع التمارين داخل الحصة أولاً.', 'warning');
+            return;
+          }
+          clearPlayerTimer();
+          if (!state.progress.completedSessions.includes(sess.id)) {
+            state.progress.completedSessions.push(sess.id);
+          }
+          // Check if entire phase is complete -> unlock next phase!
+          const curPhase = PHASES[playerState.phaseId];
+          const phaseComplete = curPhase.sessions.every(s => state.progress.completedSessions.includes(s.id));
+          let unlockedMsg = 'تم إتمام الحصة بنجاح وفُتحت الحصة التالية تلقائياً!';
+          if (phaseComplete && playerState.phaseId === state.progress.unlockedPhase && state.progress.unlockedPhase < 7) {
+            state.progress.unlockedPhase++;
+            state.progress.selectedPhase = state.progress.unlockedPhase;
+            unlockedMsg = `مبروك! أتممت ${curPhase.title} وفُتحت المرحلة ${state.progress.unlockedPhase} تلقائياً!`;
+          }
+          state.nutrition.currentDay = Math.min(280, state.nutrition.currentDay + 1);
+          saveState();
+          playerState.active = false;
+          playBeep(980, 0.3);
+          renderAll();
+          showToast(unlockedMsg, 'success');
+        });
+      }
+
+      /* ===================== DAILY TRACKING & CHARTS ===================== */
+      document.getElementById('inp-pain').addEventListener('input', (e) => {
+        document.getElementById('inp-pain-val').textContent = `${e.target.value} / 10`;
+      });
+
+      document.getElementById('daily-log-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entry = {
+          date: getTodayKey(),
+          weight: Number(document.getElementById('inp-weight').value),
+          waist: Number(document.getElementById('inp-waist').value),
+          pain: Number(document.getElementById('inp-pain').value),
+          energy: Number(document.getElementById('inp-energy').value),
+          sleep: Number(document.getElementById('inp-sleep').value),
+          dizziness: document.getElementById('inp-dizziness').value,
+          palpitations: document.getElementById('inp-palpitations').value,
+          gi: document.getElementById('inp-gi').value,
+          walk: Number(document.getElementById('inp-walk').value) || 0,
+          mealAdh: document.getElementById('inp-meal-adh').value,
+          workoutAdh: document.getElementById('inp-workout-adh').value,
+          redFlag: document.getElementById('inp-redflag').checked
+        };
+
+        const idx = state.logs.findIndex(l => l.date === entry.date);
+        if (idx >= 0) state.logs[idx] = entry;
+        else state.logs.push(entry);
+
+        // Auto-activate GI gentle mode if GI flare logged
+        if (entry.gi === 'gerd' || entry.gi === 'both') {
+          state.nutrition.giGentle = true;
+        }
+
+        saveState();
+        renderAll();
+        renderCharts();
+
+        if (entry.redFlag) {
+          openModal('تنبيه طبي عاجل', `
+            <p class="font-extrabold text-red-700">سجّلت أعراضاً عصبية خطيرة اليوم.</p>
+            <p>ظهور ضعف متزايد في الأطراف، أو اضطراب في المشي أو التوازن، أو مشاكل في التحكم بالبول أو البراز مع تضيق القناة الشوكية العنقية يستدعي <strong>تقييماً طبياً عاجلاً فوراً</strong> وإيقاف جميع التمارين.</p>
+          `);
+        } else if (entry.pain >= 6 || entry.dizziness === 'severe' || entry.palpitations === 'severe') {
+          showToast('تم حفظ السجل. لاحظ المساعد الذكي ارتفاعاً في الألم أو الدوخة/الخفقان — يُنصح بالراحة ومراجعة الطبيب.', 'warning');
+        } else {
+          showToast('تم حفظ متابعة اليوم وتحديث الرسوم البيانية وتحليل المساعد الذكي بنجاح!', 'success');
+        }
+      });
+
+      function renderLogsHistory() {
+        document.getElementById('log-today-date').textContent = getTodayKey();
+        const latest = state.logs[state.logs.length - 1];
+        if (latest) {
+          document.getElementById('inp-weight').value = latest.weight;
+          document.getElementById('inp-waist').value = latest.waist;
+        }
+        const list = document.getElementById('logs-history-list');
+        const sorted = [...state.logs].reverse();
+        list.innerHTML = sorted.map(l => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="font-extrabold text-slate-800">${l.date}</div>
+            <div class="flex flex-wrap gap-2 text-[11px]">
+              <span class="bg-white px-2 py-0.5 rounded-md border border-slate-200 font-bold">الوزن: ${l.weight} كغ</span>
+              <span class="bg-white px-2 py-0.5 rounded-md border border-slate-200 font-bold">الخصر: ${l.waist} سم</span>
+              <span class="px-2 py-0.5 rounded-md font-bold ${l.pain >= 6 ? 'bg-red-100 text-red-800' : 'bg-teal-50 text-teal-800'}">الألم: ${l.pain}/10</span>
+              <span class="bg-white px-2 py-0.5 rounded-md border border-slate-200">مشي: ${l.walk} د</span>
+            </div>
+          </div>`).join('');
+      }
+
+      function renderCharts() {
+        if (typeof Chart === 'undefined') return;
+        const labels = state.logs.map(l => l.date.slice(5));
+        const weights = state.logs.map(l => l.weight);
+        const waists = state.logs.map(l => l.waist);
+        const pains = state.logs.map(l => l.pain);
+        const walks = state.logs.map(l => l.walk);
+
+        const ctx1 = document.getElementById('chart-weight-waist');
+        if (ctx1) {
+          if (weightChart) weightChart.destroy();
+          weightChart = new Chart(ctx1, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [
+                { label: 'الوزن (كغ)', data: weights, borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,0.12)', tension: 0.3, fill: true, yAxisID: 'y' },
+                { label: 'الخصر (سم)', data: waists, borderColor: '#d97706', backgroundColor: 'transparent', borderDash: [5, 4], tension: 0.3, yAxisID: 'y1' }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              scales: {
+                y: { type: 'linear', position: 'right', title: { display: true, text: 'كغ' } },
+                y1: { type: 'linear', position: 'left', grid: { drawOnChartArea: false }, title: { display: true, text: 'سم' } }
+              }
+            }
+          });
+        }
+
+        const ctx2 = document.getElementById('chart-pain-walk');
+        if (ctx2) {
+          if (painChart) painChart.destroy();
+          painChart = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { type: 'line', label: 'الألم (0–10)', data: pains, borderColor: '#dc2626', backgroundColor: '#dc2626', tension: 0.3, yAxisID: 'y' },
+                { type: 'bar', label: 'دقائق المشي', data: walks, backgroundColor: 'rgba(14,165,233,0.55)', borderRadius: 6, yAxisID: 'y1' }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { min: 0, max: 10, position: 'right', title: { display: true, text: 'الألم' } },
+                y1: { min: 0, position: 'left', grid: { drawOnChartArea: false }, title: { display: true, text: 'دقائق' } }
+              }
+            }
+          });
+        }
+      }
+
+      /* ===================== PERSONAL AI COACH ENGINE ===================== */
+      function buildWeeklyReportText() {
+        const logs = state.logs;
+        const first = logs[0];
+        const last = logs[logs.length - 1];
+        const deltaW = (last.weight - first.weight).toFixed(1);
+        const avgPain = (logs.reduce((s, l) => s + l.pain, 0) / logs.length).toFixed(1);
+        const avgWalk = Math.round(logs.reduce((s, l) => s + l.walk, 0) / logs.length);
+        const hasSevereSymptoms = logs.some(l => l.dizziness === 'severe' || l.palpitations === 'severe' || l.redFlag || l.pain >= 6);
+
+        let rateStatus = 'بداية المسار — استمر في تسجيل وزنك أسبوعياً في نفس التوقيت صباحاً.';
+        if (logs.length >= 2) {
+          const days = Math.max(1, (new Date(last.date) - new Date(first.date)) / 86400000);
+          const weeklyRate = (first.weight - last.weight) / Math.max(1, days / 7);
+          if (weeklyRate > 0.8) {
+            rateStatus = `تنبيه: معدل النزول سريع (${weeklyRate.toFixed(2)} كغ/أسبوع) — يُنصح بإضافة 50غ كسرة أو حبة بطاطا مسلوقة يومياً لمنع خسارة العضلات والدوخة.`;
+          } else if (weeklyRate >= 0.25) {
+            rateStatus = `معدل نزول آمن وممتاز (${weeklyRate.toFixed(2)} كغ/أسبوع) يحافظ على العضلات والضغط.`;
+          } else {
+            rateStatus = `الوزن مستقر حالياً — التزم بضبط كمية الكسرة والزيت والمشي المقسم الآمن دون تجويع.`;
+          }
+        }
+
+        return {
+          deltaW, avgPain, avgWalk, hasSevereSymptoms, rateStatus,
+          plainText: `تقرير مسار العافية (${last.date})\n- الوزن الحالي: ${last.weight} كغ (التغير: ${deltaW} كغ)\n- محيط الخصر: ${last.waist} سم\n- متوسط الألم: ${avgPain}/10\n- متوسط المشي: ${avgWalk} دقيقة/يوم\n- الحصص المكتملة: ${state.progress.completedSessions.length}/${getTotalSessionsCount()}\n- الموافقة الطبية: ${state.medical.clearedByDoctor ? 'مؤكدة' : 'بانتظار الطبيب'}\n- التقييم: ${rateStatus}\n- حالة الأعراض: ${hasSevereSymptoms ? 'توجد أعراض مرتفعة تستوجب المراجعة الطبية' : 'مستقرة ضمن الحدود المعتادة'}`
+        };
+      }
+
+      function renderCoachReport() {
+        const rep = buildWeeklyReportText();
+        const box = document.getElementById('coach-weekly-report');
+        box.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200"><div class="text-[10px] text-slate-500">تغير الوزن</div><div class="font-extrabold text-sm text-teal-800">${rep.deltaW} كغ</div></div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200"><div class="text-[10px] text-slate-500">متوسط الألم</div><div class="font-extrabold text-sm ${Number(rep.avgPain) >= 6 ? 'text-red-700' : 'text-slate-900'}">${rep.avgPain} / 10</div></div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200"><div class="text-[10px] text-slate-500">متوسط المشي</div><div class="font-extrabold text-sm text-slate-900">${rep.avgWalk} د/يوم</div></div>
+            <div class="bg-white p-2.5 rounded-lg border border-slate-200"><div class="text-[10px] text-slate-500">حالة السلامة</div><div class="font-extrabold text-xs ${rep.hasSevereSymptoms ? 'text-red-700' : 'text-emerald-700'}">${rep.hasSevereSymptoms ? 'تتطلب تقييماً طبياً' : 'مستقرة'}</div></div>
+          </div>
+          <p class="pt-1"><strong>تحليل معدل النزول:</strong> ${rep.rateStatus}</p>
+          <p><strong>توصية المساعد للأسبوع القادم:</strong> ${
+            !state.medical.clearedByDoctor
+              ? 'التركيز الكامل على التغذية الاقتصادية الآمنة، شرب الماء بعيداً عن الوجبات، وإتمام الفحوصات الطبية في المرحلة 0 قبل أي تمرين.'
+              : rep.hasSevereSymptoms
+                ? 'تم رصد ألم مرتفع أو دوخة/خفقان — ثبّت مستواك الحالي دون ترقية الحصص وراجع الطبيب.'
+                : 'يمكنك متابعة الحصة المفتوحة التالية بهدوء مع الالتزام بالتنفس الحجابي والمشي المقسم بدون ألم كعب.'
+          }</p>`;
+      }
+
+      document.getElementById('btn-copy-report').addEventListener('click', () => {
+        const txt = buildWeeklyReportText().plainText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => showToast('تم نسخ التقرير الطبي والأسبوعي بنجاح!', 'success')).catch(() => fallbackCopy(txt));
+        } else {
+          fallbackCopy(txt);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('تم نسخ التقرير بنجاح!', 'success'); } catch (e) { showToast('تعذر النسخ التلقائي.', 'warning'); }
+        ta.remove();
+      }
+
+      // Pantry Adapter
+      document.getElementById('btn-generate-pantry-plan').addEventListener('click', () => {
+        const selected = Array.from(document.querySelectorAll('#pantry-checkboxes input:checked')).map(i => i.value);
+        const res = document.getElementById('pantry-result');
+        if (!selected.length) {
+          showToast('اختر مكوناً واحداً على الأقل من المتوفر لديك.', 'warning');
+          return;
+        }
+        const hasPot = selected.includes('potato');
+        const hasKesra = selected.includes('kesra');
+        const hasLeg = selected.includes('lentils') || selected.includes('chickpeas_beans');
+        const hasVeg = selected.includes('zucchini_carrot') || selected.includes('pepper') || selected.includes('tomato');
+
+        res.classList.remove('hidden');
+        res.innerHTML = `
+          <div class="font-extrabold text-teal-900">خطة اليوم المقترحة بالموجود فقط:</div>
+          <ul class="list-disc pr-4 space-y-1">
+            <li><strong>الإفطار:</strong> ${hasKesra ? '70غ كسرة جزائرية' : hasPot ? '140غ بطاطا مسلوقة دافئة' : 'خضر مطهوة بالبخار'} + تيزانة دافئة بدون حليب.</li>
+            <li><strong>الغداء:</strong> ${hasLeg ? '80غ بقوليات منقوعة ومطبوخة بالكمون (عدس/حمص/لوبيا)' : (hasPot ? '250غ بطاطا مسلوقة أو بالفرن' : 'خضر مطهوة')} ${hasVeg ? '+ 180غ خضر مطهوة بدون قلي (تجنب الطماطم الحامضة عند الارتجاع)' : ''} ${hasKesra ? '+ 60غ كسرة' : ''}.</li>
+            <li><strong>العشاء (قبل النوم بـ 3 ساعات):</strong> ${hasPot ? '160غ بطاطا مهروسة بالماء مع كمون' : 'شوربة خضر خفيفة'} ${hasKesra ? '+ 45غ كسرة' : ''}.</li>
+          </ul>
+          ${!hasLeg ? '<div class="text-amber-900 bg-amber-100/80 p-2 rounded-lg font-bold">ملاحظة صريحة: غياب البقوليات اليوم يقلل البروتين؛ لا تلجأ للتجويع وعوّض بالبقوليات الاقتصادية أو بيضة مسلوقة كلما سمحت الميزانية.</div>' : '<div class="text-emerald-900 bg-emerald-100/70 p-2 rounded-lg font-bold">ممتاز: وجود البقوليات يرفع البروتين النباتي اليوم. انقعها جيداً وأضف الكمون لحماية القولون.</div>'}
+        `;
+      });
+
+      // Coach Quick Q&A
+      const COACH_ANSWERS = {
+        rate: 'بناءً على وزنك (90 كغ) وطولك (175 سم) وعمرك (36–37 سنة)، فإن عجز السعرات الآمن (~1850–1950 سعرة يومياً) يعطي نزولاً تدريجياً بمعدل 0.35 إلى 0.5 كغ أسبوعياً. هذا يوصلك إلى 80 كغ خلال 20–28 أسبوعاً، وإلى 75–77 كغ خلال 28–40 أسبوعاً دون إرهاق القلب أو زيادة الدوخة.',
+        pain: 'أي زيادة في ألم المؤخرة الممتد خلف الساقين أو ألم الكعب تعني التوقف الفوري عن التمرين والمشي اليوم، واستبداله بيوم راحة (زر يوم راحة بدون عقوبة). لا تتحمل الألم العصبي أبداً؛ وإذا تكرر أو ظهر تنميل/ضعف راجع الطبيب.',
+        dizzy: 'مع تاريخك في فقر الدم وهبوط الضغط الانتصابي والخفقان: قف من الجلوس والاستلقاء ببطء شديد، لا تترك فترات تجويع طويلة، واشرب الماء بانتظام. إذا تكررت الدوخة أو الخفقان، أوقف التمرين وقم بفحص CBC و Ferritin ومراجعة الطبيب.',
+        gerd: 'فعّل خيار "وضع المعدة والقولون الحساس" في قسم التغذية: سيحذف الطماطم والفلفل تلقائياً ويعتمد على البطاطا المسلوقة والكوسة والجزر والكسرة، مع إنهاء العشاء قبل النوم بـ 3 ساعات وعدم شرب الماء أثناء الأكل.',
+        safe_alt: 'المساعد الذكي مبرمج طبياً على عدم تجاوز قيود العمود الفقري العنقي (8.5 مم) والقطني أبداً. التقدم يتم فقط بزيادة التحكم والتنفس والتكرارات البطيئة بعد إتمام كل مرحلة، ولن يضيف التطبيق أي أوزان أو قفز أو انحناء عميق.'
+      };
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatAiText(str) {
+        return escapeHtml(str)
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n/g, '<br>');
+      }
+
+      function buildGeminiSystemPrompt() {
+        const latest = state.logs[state.logs.length - 1] || {};
+        return `أنت مساعد ذكي طبي ورياضي وغذائي مدمج داخل تطبيق "مسار العافية" لمستخدم جزائري عمره 36-37 سنة، طوله 175 سم، وزنه الابتدائي 90 كغ، هدفه الأول 80 كغ والنهائي 75-77 كغ.
+البيانات الحية الحالية من التطبيق:
+- الوزن الحالي: ${latest.weight || 90} كغ | محيط الخصر: ${latest.waist || 104} سم
+- مستوى الألم الأخير: ${latest.pain ?? 3}/10 | المشي الأخير: ${latest.walk ?? 10} دقيقة
+- الدوخة: ${latest.dizziness || 'none'} | الخفقان: ${latest.palpitations || 'none'} | الهضم: ${latest.gi || 'good'}
+- الموافقة الطبية (المرحلة 0): ${state.medical.clearedByDoctor ? 'مؤكدة' : 'غير مؤكدة بعد (التمارين مقفلة)'}
+- المرحلة المفتوحة: ${state.progress.unlockedPhase} | الحصص المكتملة: ${state.progress.completedSessions.length}
+- وضع الميزانية: ${state.nutrition.budgetMode === 'legumes' ? 'مع بقوليات اقتصادية' : 'بطاطا وخضر وكسرة فقط'} | وضع المعدة الحساسة: ${state.nutrition.giGentle ? 'مفعّل' : 'غير مفعّل'}
+
+القيود الطبية الصارمة (ممنوع تجاوزها أبداً):
+1. تضيق قناة شوكية عنقية 8.5 مم + انزلاق C3-C4 و C5-C6 مع ملامسة الحبل الشوكي + بروز قطني L4-L5 + ألم ظهري جديد وألم ممتد للرجلين وألم كعب + خفقان ودوخة وفقر دم سابق وهبوط ضغط انتصابي.
+2. يُمنع اقتراح الأوزان الثقيلة، القفز، الجري، الانحناء العميق، التواء العمود الفقري، الضغط فوق الرأس، أو تحريك الرقبة بالقوة.
+3. لا تعد أبداً بعلاج الانزلاق أو ضغط الحبل الشوكي بإنقاص الوزن.
+4. أي ضعف جديد أو اختلال توازن أو مشاكل بول/براز = إيقاف فوري وتقييم طبي عاجل.
+5. الميزانية محدودة جداً (بطاطا، طماطم، فلفل، خضر موسمية، كسرة جزائرية، وبقوليات اقتصادية متقطعة) مع مراعاة القولون العصبي والارتجاع وعدم تحمل اللاكتوز، ومصارحة المستخدم بأي نقص غذائي (B12، حديد، بروتين).
+أجب بالعربية الواضحة والمباشرة وبإيجاز عملي مفيد مناسب لشاشة الهاتف.`;
+      }
+
+      async function callGeminiAPI(userPrompt) {
+        const apiKey = (state.gemini && state.gemini.apiKey || '').trim();
+        const model = (state.gemini && state.gemini.model) || 'gemini-2.5-flash';
+        if (!apiKey) return { ok: false, reason: 'no_key' };
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        try {
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: buildGeminiSystemPrompt() }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            const msg = (data && data.error && data.error.message) || `خطأ HTTP ${resp.status}`;
+            return { ok: false, reason: 'api_error', error: msg };
+          }
+          const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+            ? data.candidates[0].content.parts.map(p => p.text || '').join('\n').trim()
+            : '';
+          if (!text) return { ok: false, reason: 'empty', error: 'لم يرجع النموذج نصاً.' };
+          return { ok: true, text };
+        } catch (err) {
+          return { ok: false, reason: 'network', error: err.message || 'تعذر الاتصال بالإنترنت' };
+        }
+      }
+
+      function renderGeminiStatus() {
+        const badge = document.getElementById('gemini-status-badge');
+        const inpKey = document.getElementById('inp-gemini-key');
+        const inpModel = document.getElementById('inp-gemini-model');
+        if (!badge) return;
+        const hasKey = !!(state.gemini && state.gemini.apiKey && state.gemini.apiKey.trim().length > 10);
+        if (inpKey && inpKey.value !== (state.gemini.apiKey || '')) inpKey.value = state.gemini.apiKey || '';
+        if (inpModel) inpModel.value = state.gemini.model || 'gemini-2.5-flash';
+        if (hasKey) {
+          badge.textContent = `متصل بـ ${state.gemini.model === 'gemini-2.5-pro' ? 'Gemini 2.5 Pro' : 'Gemini 2.5 Flash'} ✓`;
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white';
+        } else {
+          badge.textContent = 'الوضع المحلي الذكي (بدون مفتاح)';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700';
+        }
+      }
+
+      function appendCoachUser(text) {
+        const log = document.getElementById('coach-chat-log');
+        const el = document.createElement('div');
+        el.className = 'bg-teal-700 text-white rounded-xl p-2.5 mr-8 font-bold';
+        el.textContent = text;
+        log.appendChild(el);
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function appendCoachBot(htmlContent, sourceLabel = '') {
+        const log = document.getElementById('coach-chat-log');
+        const el = document.createElement('div');
+        el.className = 'bg-white border border-slate-200 text-slate-800 rounded-xl p-3 ml-4 leading-relaxed space-y-1';
+        el.innerHTML = (sourceLabel ? `<div class="text-[10px] font-extrabold text-indigo-700 mb-1">${sourceLabel}</div>` : '') + `<div>${htmlContent}</div>`;
+        log.appendChild(el);
+        log.scrollTop = log.scrollHeight;
+        return el;
+      }
+
+      function getLocalSmartFallback(qText) {
+        const q = qText.toLowerCase();
+        if (q.includes('ألم') || q.includes('كعب') || q.includes('رجل') || q.includes('ظهر')) return COACH_ANSWERS.pain;
+        if (q.includes('دوخة') || q.includes('خفقان') || q.includes('ضغط') || q.includes('فقر')) return COACH_ANSWERS.dizzy;
+        if (q.includes('ارتجاع') || q.includes('قولون') || q.includes('معدة') || q.includes('حموضة')) return COACH_ANSWERS.gerd;
+        if (q.includes('معدل') || q.includes('وزن') || q.includes('كم') || q.includes('مدة')) return COACH_ANSWERS.rate;
+        if (q.includes('تمرين') || q.includes('شدة') || q.includes('رياضة')) return COACH_ANSWERS.safe_alt;
+        return 'أنت حالياً في الوضع المحلي بدون مفتاح Gemini API. للحصول على إجابات مخصصة لأي سؤال حر، أضف مفتاح Gemini المجاني في الأعلى، أو استعمل أزرار الاستشارة السريعة ومُكيّف الوجبات بالموجود.';
+      }
+
+      async function handleCoachQuestion(userText, fallbackKey = null) {
+        appendCoachUser(userText);
+        const hasKey = !!(state.gemini && state.gemini.apiKey && state.gemini.apiKey.trim().length > 10);
+        if (!hasKey) {
+          const localAns = fallbackKey ? COACH_ANSWERS[fallbackKey] : getLocalSmartFallback(userText);
+          appendCoachBot(formatAiText(localAns), 'المساعد المحلي الآمن');
+          return;
+        }
+        const loadingEl = appendCoachBot('<span class="text-slate-500">جاري التحليل عبر Gemini...</span>', 'Google Gemini');
+        const res = await callGeminiAPI(userText);
+        if (res.ok) {
+          loadingEl.innerHTML = `<div class="text-[10px] font-extrabold text-indigo-700 mb-1">Google Gemini • تحليل حي مخصص لحالتك</div><div>${formatAiText(res.text)}</div>`;
+        } else {
+          const localAns = fallbackKey ? COACH_ANSWERS[fallbackKey] : getLocalSmartFallback(userText);
+          loadingEl.innerHTML = `<div class="text-[10px] font-extrabold text-amber-700 mb-1">تعذر الاتصال بـ Gemini (${escapeHtml(res.error || 'تحقق من المفتاح')}) — تم استخدام الوضع المحلي:</div><div>${formatAiText(localAns)}</div>`;
+        }
+        const log = document.getElementById('coach-chat-log');
+        log.scrollTop = log.scrollHeight;
+      }
+
+      document.getElementById('btn-save-gemini-key').addEventListener('click', () => {
+        const keyVal = document.getElementById('inp-gemini-key').value.trim();
+        const modelVal = document.getElementById('inp-gemini-model').value;
+        if (keyVal && keyVal.length < 15) {
+          showToast('مفتاح Gemini API يبدو قصيراً جداً. تأكد من نسخه كاملاً من Google AI Studio.', 'warning');
+          return;
+        }
+        state.gemini.apiKey = keyVal;
+        state.gemini.model = modelVal;
+        saveState();
+        renderGeminiStatus();
+        showToast(keyVal ? 'تم حفظ مفتاح Gemini API وتفعيل الذكاء الاصطناعي المدمج!' : 'تم التبديل إلى الوضع المحلي.', 'success');
+      });
+
+      document.getElementById('btn-clear-gemini-key').addEventListener('click', () => {
+        state.gemini.apiKey = '';
+        document.getElementById('inp-gemini-key').value = '';
+        saveState();
+        renderGeminiStatus();
+        showToast('تم حذف مفتاح Gemini API من المتصفح.', 'info');
+      });
+
+      document.getElementById('btn-test-gemini').addEventListener('click', async () => {
+        const keyVal = document.getElementById('inp-gemini-key').value.trim();
+        if (!keyVal) {
+          showToast('أدخل مفتاح Gemini API أولاً ثم اضغط اختبار الاتصال.', 'warning');
+          return;
+        }
+        state.gemini.apiKey = keyVal;
+        state.gemini.model = document.getElementById('inp-gemini-model').value;
+        saveState();
+        renderGeminiStatus();
+        showToast('جاري اختبار الاتصال بـ Gemini...', 'info');
+        const res = await callGeminiAPI('أجب بجملة عربية واحدة قصيرة فقط لتأكيد أن الاتصال بمسار العافية يعمل بنجاح.');
+        if (res.ok) {
+          showToast('تم الاتصال بـ Gemini بنجاح! يمكنك الآن طرح أي سؤال.', 'success');
+          appendCoachBot(formatAiText(res.text), 'اختبار اتصال Gemini ✓');
+        } else {
+          showToast(`فشل الاتصال بـ Gemini: ${res.error || 'تأكد من صحة المفتاح'}`, 'danger');
+        }
+      });
+
+      document.getElementById('btn-gemini-weekly-ai').addEventListener('click', () => {
+        const rep = buildWeeklyReportText().plainText;
+        handleCoachQuestion(`حلل هذا التقرير الأسبوعي لحالتي وقدّم لي 3 توصيات عملية وآمنة للأسبوع القادم ضمن ميزانيتي المحدودة وقيودي الطبية:\n${rep}`);
+      });
+
+      document.getElementById('coach-chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('inp-coach-message');
+        const text = inp.value.trim();
+        if (!text) return;
+        inp.value = '';
+        handleCoachQuestion(text);
+      });
+
+      document.querySelectorAll('.coach-quick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.q;
+          handleCoachQuestion(btn.textContent, k);
+        });
+      });
+
+      /* ===================== REMINDERS & SETTINGS MODALS ===================== */
+      function renderReminderBanner() {
+        const el = document.getElementById('reminder-banner');
+        if (!state.reminders.enabled) {
+          el.classList.add('hidden');
+          return;
+        }
+        el.classList.remove('hidden');
+        el.innerHTML = `
+          <div class="bg-sky-50 border border-sky-200 text-sky-900 rounded-xl px-3.5 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+            <span><strong>تذكيرات اليوم:</strong> ماء (${state.reminders.waterTime}) • إيقاف العشاء للارتجاع (${state.reminders.dinnerCutoff}) • تسجيل المتابعة (${state.reminders.logTime})</span>
+            <button type="button" id="btn-dismiss-rem" class="text-sky-700 font-bold hover:underline">إخفاء</button>
+          </div>`;
+        const d = document.getElementById('btn-dismiss-rem');
+        if (d) d.addEventListener('click', () => el.classList.add('hidden'));
+      }
+
+      document.getElementById('btn-reminder-modal').addEventListener('click', () => {
+        openModal('التنبيهات والتذكيرات اليومية', `
+          <div class="space-y-3">
+            <label class="flex items-center gap-2 font-bold">
+              <input type="checkbox" id="rem-enabled" ${state.reminders.enabled ? 'checked' : ''} class="w-4 h-4 accent-teal-700" />
+              <span>تفعيل شريط التذكيرات اليومية داخل التطبيق</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div><label class="block font-bold mb-1">تذكير الماء</label><input id="rem-water" type="time" value="${state.reminders.waterTime}" class="w-full border border-slate-300 rounded-lg p-2" /></div>
+              <div><label class="block font-bold mb-1">حد العشاء (للارتجاع)</label><input id="rem-dinner" type="time" value="${state.reminders.dinnerCutoff}" class="w-full border border-slate-300 rounded-lg p-2" /></div>
+              <div><label class="block font-bold mb-1">تسجيل المتابعة</label><input id="rem-log" type="time" value="${state.reminders.logTime}" class="w-full border border-slate-300 rounded-lg p-2" /></div>
+            </div>
+          </div>
+        `, `<button type="button" id="btn-save-rem" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">حفظ التذكيرات</button>`);
+        document.getElementById('btn-save-rem').addEventListener('click', () => {
+          state.reminders.enabled = document.getElementById('rem-enabled').checked;
+          state.reminders.waterTime = document.getElementById('rem-water').value;
+          state.reminders.dinnerCutoff = document.getElementById('rem-dinner').value;
+          state.reminders.logTime = document.getElementById('rem-log').value;
+          saveState();
+          renderReminderBanner();
+          closeModal();
+          showToast('تم حفظ إعدادات التذكيرات بنجاح.', 'success');
+        });
+      });
+
+      document.getElementById('btn-settings-modal').addEventListener('click', () => {
+        openModal('الإعدادات وإدارة البيانات', `
+          <div class="space-y-3">
+            <label class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200 cursor-pointer">
+              <span class="font-bold">تنبيهات صوت المؤقت (Web Audio)</span>
+              <input type="checkbox" id="set-sound" ${state.soundEnabled ? 'checked' : ''} class="w-4 h-4 accent-teal-700" />
+            </label>
+            <div class="bg-red-50 border border-red-200 rounded-xl p-3 space-y-2">
+              <div class="font-extrabold text-red-900">إعادة ضبط البرنامج بالكامل</div>
+              <p class="text-red-900">سيؤدي هذا إلى مسح جميع السجلات وإعادة المراحل إلى المرحلة 0.</p>
+              <button type="button" id="btn-reset-confirm" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold">إعادة الضبط الآن</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('set-sound').addEventListener('change', (e) => {
+          state.soundEnabled = e.target.checked;
+          saveState();
+        });
+        document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+          clearPlayerTimer();
+          playerState.active = false;
+          state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          saveState();
+          renderAll();
+          closeModal();
+          showToast('تمت إعادة ضبط البرنامج بنجاح والعودة إلى نقطة البداية.', 'info');
+        });
+      });
+
+      /* ===================== RENDER ALL & INIT ===================== */
+      function renderAll() {
+        renderMedicalStrip();
+        renderReminderBanner();
+        renderDashboard();
+        renderNutrition();
+        renderTraining();
+        renderLogsHistory();
+        renderCoachReport();
+        if (activeTab === 'tracking') renderCharts();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // Initial coach welcome message
+      document.getElementById('coach-chat-log').innerHTML = `
+        <div class="bg-white border border-slate-200 text-slate-800 rounded-xl p-3 leading-relaxed">
+          أهلاً بك في <strong>مسار العافية</strong>. أنا مساعدك الشخصي المبرمج وفق قيودك الطبية (العنقية 8.5 مم، القطنية، القولون، الارتجاع، اللاكتوز، والدوخة) وميزانيتك الجزائرية الواقعية. اختر أي سؤال سريع أعلاه أو استعمل مُكيّف الوجبات حسب الموجود في منزلك.
+        </div>`;
+
+      switchTab('dashboard');
+      renderAll();
+    })();
+  </script>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});}</script>
+</body>
+</html>
