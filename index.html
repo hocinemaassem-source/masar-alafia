@@ -746,10 +746,10 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
           const parsed = JSON.parse(raw);
-          const savedModel = parsed.gemini && parsed.gemini.model;
-          const validModel = (savedModel === 'gemini-3.8-flash' || savedModel === 'gemini-2.5-flash')
-            ? savedModel
-            : DEFAULT_STATE.gemini.model;
+          const savedModel = parsed.gemini && typeof parsed.gemini.model === 'string' ? parsed.gemini.model.trim() : '';
+          const validModel = (!savedModel || savedModel === 'gemini-2.5-pro')
+            ? 'gemini-3.8-flash'
+            : ((savedModel === 'gemini-3.8-flash' || savedModel === 'gemini-2.5-flash') ? savedModel : 'gemini-3.8-flash');
           return {
             ...DEFAULT_STATE,
             ...parsed,
@@ -2553,22 +2553,51 @@
 
       async function callGeminiAPI(userPrompt) {
         const apiKey = (state.gemini && state.gemini.apiKey || '').trim();
-        const rawModel = state.gemini && state.gemini.model;
-        const model = (rawModel === 'gemini-3.8-flash' || rawModel === 'gemini-2.5-flash') ? rawModel : 'gemini-3.8-flash';
+        let rawModel = (state.gemini && typeof state.gemini.model === 'string') ? state.gemini.model.trim() : '';
+        if (!rawModel || rawModel === 'gemini-2.5-pro') {
+          rawModel = 'gemini-3.8-flash';
+          if (state.gemini) state.gemini.model = 'gemini-3.8-flash';
+        }
+        const primaryModel = (rawModel === 'gemini-3.8-flash' || rawModel === 'gemini-2.5-flash') ? rawModel : 'gemini-3.8-flash';
         if (!apiKey) return { ok: false, reason: 'no_key' };
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        try {
+        const payload = JSON.stringify({
+          systemInstruction: { parts: [{ text: buildGeminiSystemPrompt() }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
+        });
+
+        async function requestModel(model) {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
           const resp = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: buildGeminiSystemPrompt() }] },
-              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-              generationConfig: { temperature: 0.4, maxOutputTokens: 700 }
-            })
+            body: payload
           });
-          const data = await resp.json();
+          const data = await resp.json().catch(() => ({}));
+          return { resp, data };
+        }
+
+        function isModelNameError(status, errObj) {
+          const errStatus = (errObj && errObj.status || '').toUpperCase();
+          const errMsg = (errObj && errObj.message || '').toLowerCase();
+          if (status === 404 || errStatus === 'NOT_FOUND') return true;
+          if (
+            errMsg.includes('model') &&
+            (errMsg.includes('not found') || errMsg.includes('not supported') || errMsg.includes('invalid') || errMsg.includes('unknown') || errMsg.includes('unavailable') || errMsg.includes('deprecated'))
+          ) {
+            return true;
+          }
+          return false;
+        }
+
+        try {
+          let activeModel = primaryModel;
+          let { resp, data } = await requestModel(activeModel);
+          if (!resp.ok && activeModel !== 'gemini-2.5-flash' && isModelNameError(resp.status, data && data.error)) {
+            activeModel = 'gemini-2.5-flash';
+            ({ resp, data } = await requestModel(activeModel));
+          }
           if (!resp.ok) {
             const msg = (data && data.error && data.error.message) || `خطأ HTTP ${resp.status}`;
             return { ok: false, reason: 'api_error', error: msg };
@@ -2577,7 +2606,7 @@
             ? data.candidates[0].content.parts.map(p => p.text || '').join('\n').trim()
             : '';
           if (!text) return { ok: false, reason: 'empty', error: 'لم يرجع النموذج نصاً.' };
-          return { ok: true, text };
+          return { ok: true, text, model: activeModel };
         } catch (err) {
           return { ok: false, reason: 'network', error: err.message || 'تعذر الاتصال بالإنترنت' };
         }

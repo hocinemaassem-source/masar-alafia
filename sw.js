@@ -1,4 +1,4 @@
-const CACHE_NAME = 'masar-alafia-pwa-v2';
+const CACHE_NAME = 'masar-alafia-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
