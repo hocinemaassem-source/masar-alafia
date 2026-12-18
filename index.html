@@ -583,8 +583,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
           <input id="inp-gemini-key" type="password" placeholder="أدخل مفتاح Gemini API هنا (AIza...)" class="sm:col-span-6 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono focus:outline-none focus:border-indigo-600" />
           <select id="inp-gemini-model" class="sm:col-span-3 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold">
-            <option value="gemini-2.5-flash">Gemini 2.5 Flash (سريع)</option>
-            <option value="gemini-2.5-pro">Gemini 2.5 Pro (تحليل أعمق)</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash (الافتراضي)</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (احتياطي)</option>
           </select>
           <div class="sm:col-span-3 flex gap-1.5">
             <button type="button" id="btn-save-gemini-key" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-3 rounded-xl transition">حفظ وربط</button>
@@ -737,7 +737,7 @@
         soundEnabled: true,
         gemini: {
           apiKey: '',
-          model: 'gemini-2.5-flash'
+          model: 'gemini-3.8-flash'
         }
       };
 
@@ -746,6 +746,10 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
           const parsed = JSON.parse(raw);
+          const savedModel = parsed.gemini && parsed.gemini.model;
+          const validModel = (savedModel === 'gemini-3.8-flash' || savedModel === 'gemini-2.5-flash')
+            ? savedModel
+            : DEFAULT_STATE.gemini.model;
           return {
             ...DEFAULT_STATE,
             ...parsed,
@@ -758,7 +762,7 @@
             nutrition: { ...DEFAULT_STATE.nutrition, ...(parsed.nutrition || {}) },
             progress: { ...DEFAULT_STATE.progress, ...(parsed.progress || {}) },
             reminders: { ...DEFAULT_STATE.reminders, ...(parsed.reminders || {}) },
-            gemini: { ...DEFAULT_STATE.gemini, ...(parsed.gemini || {}) },
+            gemini: { ...DEFAULT_STATE.gemini, ...(parsed.gemini || {}), model: validModel },
             logs: Array.isArray(parsed.logs) && parsed.logs.length ? parsed.logs : JSON.parse(JSON.stringify(DEFAULT_STATE.logs))
           };
         } catch (e) {
@@ -2549,7 +2553,8 @@
 
       async function callGeminiAPI(userPrompt) {
         const apiKey = (state.gemini && state.gemini.apiKey || '').trim();
-        const model = (state.gemini && state.gemini.model) || 'gemini-2.5-flash';
+        const rawModel = state.gemini && state.gemini.model;
+        const model = (rawModel === 'gemini-3.8-flash' || rawModel === 'gemini-2.5-flash') ? rawModel : 'gemini-3.8-flash';
         if (!apiKey) return { ok: false, reason: 'no_key' };
 
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -2584,10 +2589,12 @@
         const inpModel = document.getElementById('inp-gemini-model');
         if (!badge) return;
         const hasKey = !!(state.gemini && state.gemini.apiKey && state.gemini.apiKey.trim().length > 10);
+        const rawModel = state.gemini && state.gemini.model;
+        const activeModel = (rawModel === 'gemini-3.8-flash' || rawModel === 'gemini-2.5-flash') ? rawModel : 'gemini-3.8-flash';
         if (inpKey && inpKey.value !== (state.gemini.apiKey || '')) inpKey.value = state.gemini.apiKey || '';
-        if (inpModel) inpModel.value = state.gemini.model || 'gemini-2.5-flash';
+        if (inpModel) inpModel.value = activeModel;
         if (hasKey) {
-          badge.textContent = `متصل بـ ${state.gemini.model === 'gemini-2.5-pro' ? 'Gemini 2.5 Pro' : 'Gemini 2.5 Flash'} ✓`;
+          badge.textContent = `متصل بـ ${activeModel === 'gemini-2.5-flash' ? 'Gemini 2.5 Flash' : 'Gemini 3.8 Flash'} ✓`;
           badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white';
         } else {
           badge.textContent = 'الوضع المحلي الذكي (بدون مفتاح)';
