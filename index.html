@@ -358,23 +358,23 @@
       <!-- Phase 0 Medical Gate Card -->
       <div id="phase0-gate-container"></div>
 
-      <!-- Phases Roadmap (Gamified Locks) -->
+      <!-- Phases Roadmap -->
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">خريطة المراحل والأقفال (0 إلى 7)</h2>
-            <p class="text-xs text-slate-500">لا تُفتح أي مرحلة أو حصة إلا بعد إكمال السابقة — بدون عقوبة على أيام الراحة أو المرض</p>
+            <h2 class="text-base font-extrabold text-slate-900">خريطة المراحل (0 إلى 7)</h2>
+            <p class="text-xs text-slate-500">جميع المراحل والحصص مفتوحة للاستعراض والتجربة بحرية — اضغط على أي مرحلة لعرض حصصها فوراً</p>
           </div>
-          <span class="text-xs font-bold bg-teal-50 text-teal-800 px-3 py-1 rounded-full" id="phases-unlocked-badge">المفتوح: المرحلة 0</span>
+          <span class="text-xs font-bold bg-teal-50 text-teal-800 px-3 py-1 rounded-full" id="phases-unlocked-badge">جميع المراحل مفتوحة (0 إلى 7)</span>
         </div>
         <div id="phases-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
       </div>
 
       <!-- Selected Phase Sessions -->
-      <div id="phase-sessions-panel" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3"></div>
+      <div id="phase-sessions-panel" class="scroll-mt-20 bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3"></div>
 
       <!-- Active Workout Player (Hidden until session started) -->
-      <div id="workout-player-panel" class="hidden bg-white rounded-2xl border-2 border-teal-600 shadow-lg overflow-hidden"></div>
+      <div id="workout-player-panel" class="scroll-mt-20 hidden bg-white rounded-2xl border-2 border-teal-600 shadow-lg overflow-hidden"></div>
     </section>
 
     <!-- ==================== TAB 4: DAILY TRACKING ==================== -->
@@ -1561,8 +1561,8 @@
           container.innerHTML = `
             <div class="bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-xs font-bold">
-                <i data-lucide="lock" class="w-4 h-4 text-amber-700 shrink-0"></i>
-                <span>وضع السلامة الطبية مُفعّل: التمارين مقفلة حتى تأكيد موافقة الطبيب المختص في المرحلة 0.</span>
+                <i data-lucide="shield-alert" class="w-4 h-4 text-amber-700 shrink-0"></i>
+                <span>تنبيه السلامة الطبية: يُنصح بتأكيد موافقة الطبيب المختص في المرحلة 0 قبل تطبيق التمارين عملياً (جميع المراحل والحصص مفتوحة للاستعراض والتجربة).</span>
               </div>
               <button type="button" id="btn-strip-go-p0" class="px-3 py-1 rounded-lg bg-amber-700 text-white text-[11px] font-bold hover:bg-amber-800 transition">افتح المرحلة 0</button>
             </div>`;
@@ -1672,7 +1672,7 @@
 
       function findNextUnlockedSession() {
         for (const p of PHASES) {
-          if (p.id === 0 || p.id > state.progress.unlockedPhase) continue;
+          if (p.id === 0) continue;
           for (const s of p.sessions) {
             if (!state.progress.completedSessions.includes(s.id)) {
               return { phase: p, session: s };
@@ -1824,21 +1824,17 @@
 
       /* ===================== RENDER TRAINING, PHASES & LOCKS ===================== */
       function isPhaseUnlocked(phaseId) {
-        return phaseId <= state.progress.unlockedPhase;
+        return true;
       }
 
       function isSessionUnlocked(phaseId, sessionIdx) {
-        if (!state.medical.clearedByDoctor) return false;
-        if (!isPhaseUnlocked(phaseId)) return false;
-        if (sessionIdx === 0) return true;
-        const prevSession = PHASES[phaseId].sessions[sessionIdx - 1];
-        return state.progress.completedSessions.includes(prevSession.id);
+        return true;
       }
 
       function renderTraining() {
-        // Phase 0 Gate Banner
+        // Phase 0 Gate Banner (shown when viewing Phase 0 so the top medical alert strip stays concise on Phases 1–7)
         const gateEl = document.getElementById('phase0-gate-container');
-        if (!state.medical.clearedByDoctor) {
+        if (!state.medical.clearedByDoctor && state.progress.selectedPhase === 0) {
           gateEl.innerHTML = `
             <div class="bg-white rounded-2xl p-5 border-2 border-amber-400 shadow-xs space-y-3">
               <div class="flex items-start gap-3">
@@ -1846,9 +1842,9 @@
                   <i data-lucide="shield-alert" class="w-5 h-5"></i>
                 </div>
                 <div>
-                  <h2 class="text-base font-extrabold text-slate-900">المرحلة 0: بوابة السلامة والموافقة الطبية الإلزامية</h2>
+                  <h2 class="text-base font-extrabold text-slate-900">المرحلة 0: بوابة السلامة والموافقة الطبية</h2>
                   <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                    بسبب تضيق القناة الشوكية العنقية (8.5 مم) وملامسة الحبل الشوكي، والألم الممتد للرجلين، والألم الظهري الجديد، وألم الكعب، والخفقان والدوخة: <strong>تبقى جميع الحصص الرياضية مقفلة حتى تؤكد حصولك على تقييم وموافقة الطبيب المختص.</strong>
+                    بسبب تضيق القناة الشوكية العنقية (8.5 مم) وملامسة الحبل الشوكي، والألم الممتد للرجلين، والألم الظهري الجديد، وألم الكعب، والخفقان والدوخة: <strong>يُنصح بالحصول على تقييم وموافقة الطبيب المختص قبل تطبيق التمارين عملياً.</strong>
                   </p>
                 </div>
               </div>
@@ -1858,7 +1854,7 @@
               </div>
 
               <div class="space-y-2 pt-1">
-                <div class="text-xs font-extrabold text-slate-800">قائمة التقييم الطبي المطلوب قبل فتح المرحلة 1:</div>
+                <div class="text-xs font-extrabold text-slate-800">قائمة التقييم الطبي المطلوب قبل بدء التمارين عملياً:</div>
                 <label class="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl cursor-pointer">
                   <input type="checkbox" data-med-check="neuroSpine" ${state.medical.checks.neuroSpine ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-teal-700" />
                   <span><strong>1. تقييم طبيب أعصاب / عظام للعمود الفقري:</strong> فحص الحالة العنقية (C3-C6، 8.5 مم) والقطنية (L4-L5) والألم الظهري الجديد والممتد للرجلين، والموافقة على التمارين المنزلية المحايدة.</span>
@@ -1878,7 +1874,7 @@
               </div>
 
               <button type="button" id="btn-confirm-medical-clearance" class="w-full py-2.5 rounded-xl text-xs font-extrabold transition ${allMedChecksDone() ? 'bg-teal-700 hover:bg-teal-800 text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
-                تأكيد حصولي على موافقة الطبيب وفتح المرحلة 1
+                تأكيد حصولي على موافقة الطبيب والانتقال إلى المرحلة 1
               </button>
             </div>`;
 
@@ -1894,7 +1890,7 @@
           if (btnClear) {
             btnClear.addEventListener('click', () => {
               if (!allMedChecksDone()) {
-                showToast('يجب استكمال وتأكيد جميع نقاط التقييم الطبي الأربعة أولاً قبل فتح التدريب.', 'warning');
+                showToast('يجب استكمال وتأكيد جميع نقاط التقييم الطبي الأربعة أولاً.', 'warning');
                 return;
               }
               state.medical.clearedByDoctor = true;
@@ -1903,7 +1899,7 @@
               state.progress.selectedPhase = 1;
               saveState();
               playBeep(880, 0.25);
-              showToast('تم تفعيل الموافقة الطبية بنجاح وفتح المرحلة 1! التزم دائماً بحدود الألم المريحة.', 'success');
+              showToast('تم تفعيل الموافقة الطبية بنجاح! التزم دائماً بحدود الألم المريحة.', 'success');
               renderAll();
             });
           }
@@ -1912,7 +1908,7 @@
         }
 
         // Phases Grid
-        document.getElementById('phases-unlocked-badge').textContent = `المفتوح حتى: المرحلة ${state.progress.unlockedPhase}`;
+        document.getElementById('phases-unlocked-badge').textContent = 'جميع المراحل مفتوحة (0 إلى 7)';
         const listEl = document.getElementById('phases-list');
         listEl.innerHTML = PHASES.map(p => {
           const unlocked = isPhaseUnlocked(p.id);
@@ -1935,7 +1931,7 @@
                     : '<i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>'}
               </div>
               <div class="text-xs font-extrabold text-slate-900 line-clamp-2">${p.title.split(':')[1] || p.title}</div>
-              <div class="text-[10px] text-slate-500 mt-1">${p.id === 0 ? (state.medical.clearedByDoctor ? 'مكتملة ✓' : 'مطلوبة أولاً') : `${doneCount} / ${p.sessions.length} حصص`}</div>
+              <div class="text-[10px] text-slate-500 mt-1">${p.id === 0 ? (state.medical.clearedByDoctor ? 'مكتملة ✓' : 'إرشادات السلامة') : `${doneCount} / ${p.sessions.length} حصص`}</div>
             </button>`;
         }).join('');
 
@@ -1949,6 +1945,10 @@
             state.progress.selectedPhase = pid;
             saveState();
             renderTraining();
+            const sessionsPanel = document.getElementById('phase-sessions-panel');
+            if (sessionsPanel) {
+              sessionsPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
           });
         });
 
