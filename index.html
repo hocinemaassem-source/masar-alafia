@@ -1070,6 +1070,7 @@
           logTime: '21:00'
         },
         soundEnabled: true,
+        workoutVoiceEnabled: true,
         gemini: {
           apiKey: '',
           model: 'gemini-3.8-flash'
@@ -1088,6 +1089,7 @@
           return {
             ...DEFAULT_STATE,
             ...parsed,
+            workoutVoiceEnabled: typeof parsed.workoutVoiceEnabled === 'boolean' ? parsed.workoutVoiceEnabled : true,
             profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
             medical: {
               ...DEFAULT_STATE.medical,
@@ -2818,9 +2820,134 @@
         remainingSec: 0,
         running: false,
         animPaused: false,
+        explainedCurrentEx: false,
         intervalId: null,
         completedExercises: []
       };
+
+      const workoutSpeechState = {
+        speaking: false,
+        currentUtterance: null,
+        pausedVoiceCoach: false
+      };
+
+      function cleanWorkoutFushaText(text) {
+        return String(text || '')
+          .replace(/\([^)]*[A-Za-z][^)]*\)/g, ' ')
+          .replace(/\[[^\]]*[A-Za-z][^\]]*\]/g, ' ')
+          .replace(/[A-Za-z][A-Za-z0-9_\-./+]*/g, ' ')
+          .replace(/[*#_~`<>|•▪✓✔✖✕🔊🔇🔁🎙️⏹️🔓]+/g, ' ')
+          .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
+          .replace(/\+/g, ' و ')
+          .replace(/\(\s*\)/g, ' ')
+          .replace(/\n+/g, '، ')
+          .replace(/\s{2,}/g, ' ')
+          .replace(/\s+([،.؟!:])/g, '$1')
+          .trim();
+      }
+
+      function pickFushaArabicVoice() {
+        if (!('speechSynthesis' in window) || !window.speechSynthesis) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return null;
+        const saVoice = voices.find(v => (v.lang || '').toLowerCase() === 'ar-sa');
+        if (saVoice) return saVoice;
+        const anyAr = voices.find(v => (v.lang || '').toLowerCase().startsWith('ar'));
+        return anyAr || null;
+      }
+
+      function buildWorkoutExplanationSpeech(ex) {
+        const cleanName = cleanWorkoutFushaText(ex.name);
+        const cleanSteps = (ex.steps || [])
+          .map(st => cleanWorkoutFushaText(st))
+          .filter(Boolean)
+          .join('. ');
+        const safetyReminder = 'حافظ على استقامة الرقبة في وضع محايد وتنفس بهدوء طوال التمرين، وتوقف فوراً عند الشعور بأي ألم ممتد أو دوخة.';
+        return `التمرين الآن هو: ${cleanName}. ${cleanSteps ? 'خطوات الأداء الآمن: ' + cleanSteps + '. ' : ''}${safetyReminder}`;
+      }
+
+      function resumeVoiceCoachAfterWorkoutSpeech() {
+        if (!workoutSpeechState.pausedVoiceCoach) return;
+        workoutSpeechState.pausedVoiceCoach = false;
+        try {
+          if (typeof voiceState !== 'undefined' && voiceState && voiceState.enabled && !voiceState.processing && !voiceState.fatalError) {
+            voiceState.speaking = false;
+            voiceState.mode = 'wake';
+            updateVoiceUI();
+            scheduleRecognitionRestart(260);
+          }
+        } catch (_) {}
+      }
+
+      function stopWorkoutSpeech() {
+        workoutSpeechState.speaking = false;
+        workoutSpeechState.currentUtterance = null;
+        if ('speechSynthesis' in window && window.speechSynthesis) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        resumeVoiceCoachAfterWorkoutSpeech();
+      }
+
+      function speakWorkoutFusha(rawText) {
+        const cleaned = cleanWorkoutFushaText(rawText);
+        if (!cleaned) return;
+        if (!('speechSynthesis' in window) || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+
+        // Pause hands-free voice coach ("حسين") microphone while speaking so they never interfere
+        try {
+          if (typeof voiceState !== 'undefined' && voiceState && voiceState.enabled) {
+            pauseRecognitionTemporarily();
+            workoutSpeechState.pausedVoiceCoach = true;
+            voiceState.speaking = true;
+            voiceState.mode = 'speaking';
+            updateVoiceUI();
+          }
+        } catch (_) {}
+
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(cleaned);
+          const arVoice = pickFushaArabicVoice();
+          if (arVoice) {
+            utter.voice = arVoice;
+            utter.lang = arVoice.lang || 'ar-SA';
+          } else {
+            utter.lang = 'ar-SA';
+          }
+          utter.rate = 0.95;
+          utter.pitch = 1.0;
+
+          let finished = false;
+          const finishOnce = () => {
+            if (finished) return;
+            finished = true;
+            workoutSpeechState.speaking = false;
+            workoutSpeechState.currentUtterance = null;
+            resumeVoiceCoachAfterWorkoutSpeech();
+          };
+          utter.onend = finishOnce;
+          utter.onerror = finishOnce;
+          workoutSpeechState.speaking = true;
+          workoutSpeechState.currentUtterance = utter;
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          workoutSpeechState.speaking = false;
+          workoutSpeechState.currentUtterance = null;
+          resumeVoiceCoachAfterWorkoutSpeech();
+        }
+      }
+
+      function syncWorkoutVoiceToggleUI() {
+        const btn = document.getElementById('btn-toggle-workout-voice');
+        if (!btn) return;
+        const enabled = state.workoutVoiceEnabled !== false;
+        btn.className = `inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border transition ${
+          enabled
+            ? 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100'
+            : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+        }`;
+        btn.textContent = enabled ? '🔊 الشرح الصوتي التلقائي: مفعّل' : '🔇 الشرح الصوتي التلقائي: متوقف';
+      }
 
       function clearPlayerTimer() {
         if (playerState.intervalId) {
@@ -2853,6 +2980,7 @@
 
       function openWorkoutPlayer(phaseId, sessionIdx) {
         clearPlayerTimer();
+        stopWorkoutSpeech();
         const sess = PHASES[phaseId].sessions[sessionIdx];
         playerState = {
           active: true,
@@ -2863,6 +2991,7 @@
           remainingSec: sess.exercises[0].workSec,
           running: false,
           animPaused: false,
+          explainedCurrentEx: false,
           intervalId: null,
           completedExercises: sess.exercises.map(() => false)
         };
@@ -2890,6 +3019,7 @@
         const pct = Math.round((doneCount / sess.exercises.length) * 100);
         const allExDone = doneCount === sess.exercises.length;
         const animDemo = getAnimatedExerciseDemo(ex.svg);
+        const voiceGuideOn = state.workoutVoiceEnabled !== false;
 
         panel.innerHTML = `
           <div class="bg-teal-800 text-white p-4 flex flex-wrap items-center justify-between gap-2">
@@ -2962,17 +3092,33 @@
             </div>
 
             <!-- Interactive Timer Box -->
-            <div class="rounded-2xl p-4 border-2 ${playerState.mode === 'work' ? 'border-teal-200 bg-teal-50/50' : 'border-amber-200 bg-amber-50/60'} flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div class="text-center sm:text-right">
-                <span class="text-xs font-extrabold ${playerState.mode === 'work' ? 'text-teal-800' : 'text-amber-800'}">
-                  ${playerState.mode === 'work' ? 'مؤقت التمرين' : 'مؤقت الراحة'}
-                </span>
-                <div id="timer-display" class="text-4xl font-extrabold text-slate-900 tracking-wider font-mono mt-0.5">${formatSec(playerState.remainingSec)}</div>
+            <div class="rounded-2xl p-4 border-2 ${playerState.mode === 'work' ? 'border-teal-200 bg-teal-50/50' : 'border-amber-200 bg-amber-50/60'} space-y-3">
+              <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="text-center sm:text-right">
+                  <span class="text-xs font-extrabold ${playerState.mode === 'work' ? 'text-teal-800' : 'text-amber-800'}">
+                    ${playerState.mode === 'work' ? 'مؤقت التمرين' : 'مؤقت الراحة'}
+                  </span>
+                  <div id="timer-display" class="text-4xl font-extrabold text-slate-900 tracking-wider font-mono mt-0.5">${formatSec(playerState.remainingSec)}</div>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                  <button type="button" id="btn-timer-start" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">${playerState.running ? 'إيقاف مؤقت' : (playerState.remainingSec < (playerState.mode === 'work' ? ex.workSec : ex.restSec) ? 'استئناف' : 'بدء')}</button>
+                  <button type="button" id="btn-timer-reset" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100">إعادة</button>
+                  <button type="button" id="btn-timer-mode" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold hover:bg-amber-200">${playerState.mode === 'work' ? 'تبديل للراحة' : 'تبديل للتمرين'}</button>
+                </div>
               </div>
-              <div class="flex flex-wrap items-center justify-center gap-2">
-                <button type="button" id="btn-timer-start" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition">${playerState.running ? 'إيقاف مؤقت' : (playerState.remainingSec < (playerState.mode === 'work' ? ex.workSec : ex.restSec) ? 'استئناف' : 'بدء')}</button>
-                <button type="button" id="btn-timer-reset" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100">إعادة</button>
-                <button type="button" id="btn-timer-mode" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold hover:bg-amber-200">${playerState.mode === 'work' ? 'تبديل للراحة' : 'تبديل للتمرين'}</button>
+
+              <!-- Arabic Fusha Workout Voice Guidance Controls -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-teal-200/70">
+                <button type="button" id="btn-toggle-workout-voice" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border transition ${
+                  voiceGuideOn
+                    ? 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100'
+                    : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+                }">
+                  ${voiceGuideOn ? '🔊 الشرح الصوتي التلقائي: مفعّل' : '🔇 الشرح الصوتي التلقائي: متوقف'}
+                </button>
+                <button type="button" id="btn-replay-workout-voice" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-teal-50 text-teal-900 border border-teal-300 text-xs font-extrabold transition">
+                  🔁 إعادة سماع الشرح
+                </button>
               </div>
             </div>
 
@@ -3019,8 +3165,21 @@
           syncAnimPausedUI();
         });
 
+        document.getElementById('btn-toggle-workout-voice').addEventListener('click', () => {
+          state.workoutVoiceEnabled = state.workoutVoiceEnabled === false ? true : false;
+          saveState();
+          if (!state.workoutVoiceEnabled) stopWorkoutSpeech();
+          syncWorkoutVoiceToggleUI();
+          showToast(state.workoutVoiceEnabled ? 'تم تفعيل الشرح الصوتي التلقائي للتمارين.' : 'تم إيقاف الشرح الصوتي التلقائي للتمارين.', 'info');
+        });
+
+        document.getElementById('btn-replay-workout-voice').addEventListener('click', () => {
+          speakWorkoutFusha(buildWorkoutExplanationSpeech(ex));
+        });
+
         document.getElementById('btn-close-player').addEventListener('click', () => {
           clearPlayerTimer();
+          stopWorkoutSpeech();
           playerState.animPaused = true;
           playerState.active = false;
           renderWorkoutPlayer();
@@ -3030,6 +3189,7 @@
           const startBtn = document.getElementById('btn-timer-start');
           if (playerState.running) {
             clearPlayerTimer();
+            stopWorkoutSpeech();
             playerState.animPaused = true;
             if (startBtn) {
               const totalSec = playerState.mode === 'work' ? ex.workSec : ex.restSec;
@@ -3042,11 +3202,16 @@
               const disp = document.getElementById('timer-display');
               if (disp) disp.textContent = formatSec(playerState.remainingSec);
             }
+            const shouldAutoExplain = (playerState.mode === 'work' && !playerState.explainedCurrentEx && state.workoutVoiceEnabled !== false);
             playerState.running = true;
             playerState.animPaused = false;
             if (startBtn) startBtn.textContent = 'إيقاف مؤقت';
             syncAnimPausedUI();
             playBeep(520, 0.12);
+            if (shouldAutoExplain) {
+              playerState.explainedCurrentEx = true;
+              speakWorkoutFusha(buildWorkoutExplanationSpeech(ex));
+            }
             playerState.intervalId = setInterval(() => {
               playerState.remainingSec = Math.max(0, playerState.remainingSec - 1);
               const disp = document.getElementById('timer-display');
@@ -3059,10 +3224,16 @@
                   playerState.mode = 'rest';
                   playerState.remainingSec = ex.restSec;
                   showToast('أحسنت! انتهى وقت التمرين — خذ فترة الراحة الآن.', 'success');
+                  if (state.workoutVoiceEnabled !== false) {
+                    speakWorkoutFusha('أحسنت، انتهى وقت التمرين. خذ فترة راحة وتنفس بهدوء.');
+                  }
                 } else {
                   playerState.mode = 'work';
                   playerState.remainingSec = ex.workSec;
                   showToast('انتهت الراحة! يمكنك الانتقال للتمرين التالي بهدوء.', 'info');
+                  if (state.workoutVoiceEnabled !== false) {
+                    speakWorkoutFusha('انتهت فترة الراحة، يمكنك الانتقال إلى التمرين التالي.');
+                  }
                 }
                 renderWorkoutPlayer();
               }
@@ -3072,12 +3243,15 @@
 
         document.getElementById('btn-timer-reset').addEventListener('click', () => {
           clearPlayerTimer();
+          stopWorkoutSpeech();
+          playerState.explainedCurrentEx = false;
           playerState.remainingSec = playerState.mode === 'work' ? ex.workSec : ex.restSec;
           renderWorkoutPlayer();
         });
 
         document.getElementById('btn-timer-mode').addEventListener('click', () => {
           clearPlayerTimer();
+          stopWorkoutSpeech();
           playerState.mode = playerState.mode === 'work' ? 'rest' : 'work';
           playerState.remainingSec = playerState.mode === 'work' ? ex.workSec : ex.restSec;
           renderWorkoutPlayer();
@@ -3086,9 +3260,11 @@
         document.getElementById('btn-prev-ex').addEventListener('click', () => {
           if (playerState.exIdx > 0) {
             clearPlayerTimer();
+            stopWorkoutSpeech();
             playerState.exIdx--;
             playerState.mode = 'work';
             playerState.animPaused = false;
+            playerState.explainedCurrentEx = false;
             playerState.remainingSec = sess.exercises[playerState.exIdx].workSec;
             renderWorkoutPlayer();
           }
@@ -3097,9 +3273,11 @@
         document.getElementById('btn-next-ex').addEventListener('click', () => {
           if (playerState.exIdx < sess.exercises.length - 1) {
             clearPlayerTimer();
+            stopWorkoutSpeech();
             playerState.exIdx++;
             playerState.mode = 'work';
             playerState.animPaused = false;
+            playerState.explainedCurrentEx = false;
             playerState.remainingSec = sess.exercises[playerState.exIdx].workSec;
             renderWorkoutPlayer();
           }
@@ -3113,6 +3291,7 @@
 
         document.getElementById('btn-safety-stop').addEventListener('click', () => {
           clearPlayerTimer();
+          stopWorkoutSpeech();
           playerState.animPaused = true;
           syncAnimPausedUI();
           playerState.active = false;
@@ -3133,6 +3312,7 @@
             return;
           }
           clearPlayerTimer();
+          stopWorkoutSpeech();
           if (!state.progress.completedSessions.includes(sess.id)) {
             state.progress.completedSessions.push(sess.id);
           }
@@ -3150,6 +3330,9 @@
           playerState.animPaused = true;
           playerState.active = false;
           playBeep(980, 0.3);
+          if (state.workoutVoiceEnabled !== false) {
+            speakWorkoutFusha('مبارك، لقد أتممت الحصة بنجاح.');
+          }
           renderAll();
           showToast(unlockedMsg, 'success');
         });
@@ -4125,6 +4308,9 @@
         }
         voiceState.speaking = false;
         voiceState.currentUtterance = null;
+        workoutSpeechState.speaking = false;
+        workoutSpeechState.currentUtterance = null;
+        workoutSpeechState.pausedVoiceCoach = false;
         if (voiceState.enabled && !voiceState.fatalError) {
           voiceState.mode = 'wake';
           updateVoiceUI();
